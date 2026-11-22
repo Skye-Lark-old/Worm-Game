@@ -8,7 +8,7 @@ namespace InputHandling
         
         public void HandleUpdate()
         {
-            // mouse controls handled in CreatureBuilder window, any keybaord controls can go here
+            // mouse controls handled in CreatureBuilder window, any keyboard controls can go here
         }
         
         public void HandleFixedUpdate()

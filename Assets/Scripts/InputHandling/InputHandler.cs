@@ -6,7 +6,6 @@ namespace InputHandling
 {
     public class InputHandler : MonoBehaviour
     {
-        //TODO: switch away from using player instance with multiplayer
     
         #region Public Variables
     
