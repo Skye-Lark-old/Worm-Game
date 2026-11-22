@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using CreatureBuilder;
+using GameLoop;
 using Graphics;
 using PurrNet;
 using UnityEngine;

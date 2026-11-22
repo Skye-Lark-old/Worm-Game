@@ -1,34 +1,37 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class ScoreManager : MonoBehaviour
+namespace GameLoop
 {
-    public static ScoreManager Instance; 
-
-    private Dictionary<string, int> previousScores = new Dictionary<string, int>();
-
-    private void Awake()
+    public class ScoreManager : MonoBehaviour
     {
-        if (Instance != null && Instance != this)
+        public static ScoreManager instance; 
+
+        private Dictionary<string, int> previousScores = new Dictionary<string, int>();
+
+        private void Awake()
         {
-            Destroy(gameObject);
-            return;
+            if (instance != null && instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            instance = this;
+            DontDestroyOnLoad(gameObject);
         }
 
-        Instance = this;
-        DontDestroyOnLoad(gameObject);
-    }
+        public int GetPreviousScore(string playerName)
+        {
+            if (previousScores.TryGetValue(playerName, out int score))
+                return score;
 
-    public int GetPreviousScore(string playerName)
-    {
-        if (previousScores.TryGetValue(playerName, out int score))
-            return score;
+            return 0;
+        }
 
-        return 0;
-    }
-
-    public void SetScore(string playerName, int score)
-    {
-        previousScores[playerName] = score;
+        public void SetScore(string playerName, int score)
+        {
+            previousScores[playerName] = score;
+        }
     }
 }

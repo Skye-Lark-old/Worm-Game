@@ -187,7 +187,7 @@ namespace GameLobby
         public void StartGame()
         {
             LoadingScreenManager.LoadingScreenForSelf(true);
-            GameLoop.GameLoop.Instance.StartGame();
+            GameLoop.GameLoop.instance.StartGame();
             OnGameStart?.Invoke();
         }
 

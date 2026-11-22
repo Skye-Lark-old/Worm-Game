@@ -16,10 +16,11 @@ namespace GameLoop
     {
         #region Public variables
 
-        [Header("Public Variables")] public static GameLoop Instance;
+        [Header("Public Variables")] 
+        
+        public static GameLoop instance;
         public bool IsGameLoopRunning { get; private set; }
         public List<Player.Player> players;
-        public Dictionary<Player.Player, Player.Player> networkPlayersDictionary;
         public List<GameObject> partCards = new List<GameObject>();
         public static List<GameObject> partCardsStatic;
 
@@ -39,8 +40,6 @@ namespace GameLoop
         private int timeForLeaderboard;
         private bool skipCreatureBuilding1StRound = false;
 
-        private bool EndOfRound = false;
-
         #endregion
 
         #region Private Variables
@@ -49,7 +48,7 @@ namespace GameLoop
         private WormGameSceneSwitcher sceneSwitcher;
         private bool sceneReady = false;
         
-        private Dictionary<PlayerID, (Scene unityScene, SceneID sceneID)> playerScenes = new Dictionary<PlayerID, (Scene, SceneID)>();
+        private bool EndOfRound = false;
 
         #endregion
 
@@ -71,41 +70,11 @@ namespace GameLoop
             InitializeGameLoop();
         }
 
-        private IEnumerator DeferredAwake()
-        {
-            yield return new WaitUntil(() => Network.instance != null && Network.instance.manager != null);
-            InitializeGameLoop();
-        }
-
-        private void InitializeGameLoop()
-        {
-            if (!Network.instance.manager.isServer && !Network.instance.manager.isHost)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
-            if (Instance == null)
-            {
-                Instance = this;
-                DontDestroyOnLoad(gameObject);
-            }
-            else
-            {
-                Destroy(this);
-            }
-        }
-
         private void Start()
         {
             sceneSwitcher = gameObject.GetComponent<WormGameSceneSwitcher>();
             sceneSwitcher.OnSceneLoaded += HandleSceneLoaded;
             SetDefaultGameLoopSettings();
-        }
-
-        private void OnDestroy()
-        {
-            // Reserved for future cleanup
         }
 
         #endregion
@@ -134,6 +103,11 @@ namespace GameLoop
             IsGameLoopRunning = true;
             gameLoop = StartCoroutine(RunGameLoop());
         }
+        
+        public void StartCreatureBuildingCoroutine()
+        {
+            StartCoroutine(StartCreatureBuilding());
+        }
 
         #endregion
 
@@ -152,6 +126,31 @@ namespace GameLoop
             timePerCreatureBuilding = GameParameters.DefaultTimePerCreatureBuilding;
             timePerMinigame = GameParameters.DefaultTimePerMinigame;
             timeForLeaderboard = GameParameters.TimeForLeaderboard;
+        }
+        
+        private IEnumerator DeferredAwake()
+        {
+            yield return new WaitUntil(() => Network.instance != null && Network.instance.manager != null);
+            InitializeGameLoop();
+        }
+
+        private void InitializeGameLoop()
+        {
+            if (!Network.instance.manager.isServer && !Network.instance.manager.isHost)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            if (instance == null)
+            {
+                instance = this;
+                DontDestroyOnLoad(gameObject);
+            }
+            else
+            {
+                Destroy(this);
+            }
         }
 
         #endregion
@@ -207,77 +206,5 @@ namespace GameLoop
         }
 
         #endregion
-
-        public void StartCreatureBuildingCoroutine()
-        {
-            StartCoroutine(StartCreatureBuilding());
-        }
-    }
-
-    public class GameLoopTimeSyncer : PurrMonoBehaviour
-    {
-        public float TimeLeftInScene;
-        private float ServerTime;
-        public UnityEvent TimeExpired = new UnityEvent();
-
-        void Start()
-        {
-            DontDestroyOnLoad(this);
-            StartCoroutine(SendTimePacket());
-        }
-
-        public struct TimePacket : IPackedAuto
-        {
-            public float time;
-        }
-
-        public IEnumerator SendTimePacket()
-        {
-            while (true)
-            {
-                yield return new WaitForSeconds(0.1f);
-                if (Network.instance != null)
-                {
-                    Network.instance.manager.SendToAll<TimePacket>(new TimePacket { time = ServerTime });
-                    yield return new WaitUntil(() => ServerTime > 0);
-                }
-            }
-        }
-
-        public IEnumerator Timer(float time)
-        {
-            if (Network.instance.manager.isServer || Network.instance.manager.isHost)
-            {
-                ServerTime = time;
-                while (ServerTime > 0)
-                {
-                    ServerTime -= Time.deltaTime;
-                    yield return null;
-                }
-
-                ServerTime = -1;
-            }
-        }
-
-        public void Skip()
-        {
-            ServerTime = 1;
-        }
-
-        public override void Subscribe(NetworkManager manager, bool asServer)
-        {
-            manager.Subscribe<TimePacket>(SyncClock, asServer);
-        }
-
-        public override void Unsubscribe(NetworkManager manager, bool asServer)
-        {
-            manager.Unsubscribe<TimePacket>(SyncClock, asServer);
-        }
-
-        void SyncClock(PlayerID playerID, TimePacket timePacket, bool asServer)
-        {
-            TimeLeftInScene = timePacket.time;
-            if(timePacket.time < 0)TimeExpired.Invoke();
-        }
     }
 }

@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using TMPro;
-using UnityEngine;
 using System.Linq;
+using GameLoop;
 using multiplayer;
+using UnityEngine;
 
-namespace GameLoop
+namespace GameEndScene
 {
     public class Leaderboard : MonoBehaviour
     {
@@ -65,7 +65,7 @@ namespace GameLoop
             {
                 var sortedPlayer = sortedPlayers[i];
 
-                var entry = entries.Find(e => e.playerData.name == sortedPlayer.name);
+                var entry = entries.Find(e => e.PlayerData.name == sortedPlayer.name);
 
                 if (entry != null)
                 {

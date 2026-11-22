@@ -149,7 +149,7 @@ namespace multiplayer
  
                     }
                     yield return StartCoroutine(Network.pinger.Ping());
-                    global::GameLoop.GameLoop.Instance.StartCreatureBuildingCoroutine();
+                    global::GameLoop.GameLoop.instance.StartCreatureBuildingCoroutine();
                     break;
                 }
             }
@@ -157,8 +157,8 @@ namespace multiplayer
     
         private (int, int) Pick2RandomCards()
         {
-            int card1Index = Random.Range(0, global::GameLoop.GameLoop.Instance.partCards.Count);
-            int card2Index = Random.Range(0, global::GameLoop.GameLoop.Instance.partCards.Count - 1);
+            int card1Index = Random.Range(0, global::GameLoop.GameLoop.instance.partCards.Count);
+            int card2Index = Random.Range(0, global::GameLoop.GameLoop.instance.partCards.Count - 1);
         
             if (card2Index >= card1Index)
                 card2Index++;

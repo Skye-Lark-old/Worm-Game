@@ -5,6 +5,7 @@ using System.Linq;
 using CreatureBuilder;
 using CreatureParts;
 using DG.Tweening;
+using GameLoop;
 using multiplayer;
 using PurrNet;
 using PurrNet.Pooling;

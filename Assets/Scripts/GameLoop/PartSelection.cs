@@ -15,6 +15,9 @@ namespace GameLoop
         #region Public Variables
         [Header("Public Variables")] 
         
+        public PartSelectionManager.SelectableCardsPacket SelectableCards;
+        public static PartSelection Instance;
+        
         public Image card1Slot;
         public Image card2Slot;
         public TextMeshProUGUI card1Name;
@@ -34,10 +37,6 @@ namespace GameLoop
         private GameObject currentCard;
         private GameObject discardedCard;
         
-        public PartSelectionManager.SelectableCardsPacket selectableCards;
-
-        public static PartSelection Instance;
-        
         #endregion
     
         #region Built-In Methods
@@ -51,10 +50,6 @@ namespace GameLoop
             GameLoop.gameLoopTimer.TimeExpired.AddListener(EndCardSelection);
         }
 
-        private void Update()
-        {
-        }
-
         void OnDestroy()
         {
             if(card1!=null)EndCardSelection();
@@ -66,7 +61,7 @@ namespace GameLoop
 
         public void SetCardOptions(PurrNet.PlayerID player, PartSelectionManager.SelectableCardsPacket packet, bool asServer)
         {
-            selectableCards = packet;
+            SelectableCards = packet;
             card1 = partCards[packet.Card1Index];
             card2 = partCards[packet.Card2Index];
             
@@ -75,7 +70,6 @@ namespace GameLoop
             card1Name.text = card1.GetComponent<PartCard>().cardName;
             card2Name.text = card2.GetComponent<PartCard>().cardName;
             
-            print("card1Name: " + card1Name.name + " card2Name: " + card2Name.name);
             LoadingScreenManager.LoadingScreenForSelf(false);
         }
 
@@ -90,8 +84,7 @@ namespace GameLoop
             if(card1==null) return;
             LocalPlayer.Instance.wormPartsInInventory.Add(currentCard);
             
-            //TODO: discard card and get discarded card from opponent
-            PartSelectionManager.ReturnCard(selectableCards, currentCard==card1);
+            PartSelectionManager.ReturnCard(SelectableCards, currentCard==card1);
             print("end");
             ResetPartSelection();
         }

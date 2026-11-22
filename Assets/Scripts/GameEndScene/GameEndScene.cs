@@ -1,15 +1,17 @@
-using TMPro;
-using UnityEngine;
 using System.Linq;
 using multiplayer;
 using Player;
-using UnityEngine.Serialization;
+using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
 
-namespace GameLoop
+namespace GameEndScene
 {
     public class GameEndScene : MonoBehaviour
     {
+        
+        #region public variables
+        
         public GameObject gameFirstText;
         public GameObject gameSecondText;
         public GameObject gameThirdText;
@@ -20,11 +22,19 @@ namespace GameLoop
         public GameObject firstPlaceWorm;
         public GameObject secondPlaceWorm;
         public GameObject thirdPlaceWorm;
-    
+        
+        #endregion
+        
+        #region built in methods
+        
         void Start()
         {
             ShowWinner();
         }
+        
+        #endregion
+        
+        #region private Methods
 
         private void ShowWinner()
         {
@@ -85,5 +95,7 @@ namespace GameLoop
                 thirdPlacePodium.SetActive(false);
             }
         }
+        
+        #endregion
     }
 }

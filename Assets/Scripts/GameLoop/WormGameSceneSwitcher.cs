@@ -13,6 +13,11 @@ namespace GameLoop
     public class WormGameSceneSwitcher : MonoBehaviour
     {
         public event Action OnSceneLoaded;
+        
+        public struct SceneChange : IPackedAuto
+        {
+            public string name;
+        }
     
         public void LoadMainMenuScene()
         {
@@ -62,7 +67,7 @@ namespace GameLoop
         {
             LoadNetworkedScene("LeaderboardScene");
             
-            foreach (Player.Player player in GameLoop.Instance.players)
+            foreach (Player.Player player in GameLoop.instance.players)
             {
                 player.DeactivatePlayer();
             }
@@ -72,7 +77,7 @@ namespace GameLoop
         {
             LoadNetworkedScene("GameEndScene");
             
-            foreach (Player.Player player in GameLoop.Instance.players)
+            foreach (Player.Player player in GameLoop.instance.players)
             {
                 player.DeactivatePlayer();
             }
@@ -103,11 +108,6 @@ namespace GameLoop
         void OnSceneChangeRequest(PlayerID player, SceneChange scene, bool asServer)
         {
             SceneManager.LoadScene(scene.name);
-        }
-        
-        public struct SceneChange : IPackedAuto
-        {
-            public string name;
         }
     }
 
