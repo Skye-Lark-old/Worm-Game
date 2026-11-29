@@ -449,6 +449,9 @@ GameObject:
   - component: {fileID: 6435035532052456327}
   - component: {fileID: 4573972930048522442}
   - component: {fileID: 3519032276551066579}
+  - component: {fileID: 4075652918150390899}
+  - component: {fileID: 9036406173165184465}
+  - component: {fileID: 2284479215161235376}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -495,6 +498,7 @@ MonoBehaviour:
   wormState: 0
   attackTimerLeft: 0
   canDie: 0
+  wormWired: 0
   headPrefab: {fileID: 5337178865086199065, guid: 5718f014bc1f8294c8a6b55f2c0961a2, type: 3}
   playerScore: 1
   maxPlayerHealth: 100
@@ -513,6 +517,10 @@ MonoBehaviour:
   wormHeadBut: {fileID: 0}
   playerTeam: 
   DeadBodyPartMaterial: {fileID: 0}
+  isPlayerActive: 0
+  machine: {fileID: 4075652918150390899}
+  lobbyState: {fileID: 9036406173165184465}
+  emptyState: {fileID: 2284479215161235376}
 --- !u!120 &4146875160849447740
 LineRenderer:
   serializedVersion: 2
@@ -1025,6 +1033,56 @@ MonoBehaviour:
   _networkRules: {fileID: 0}
   _visitiblityRules: {fileID: 0}
   player: {fileID: 7294720926454559192}
+--- !u!114 &4075652918150390899
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3857149077806430327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d5fadb47a9f2134db85c4ffed35eae5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: PurrNet.Prediction::PurrNet.Prediction.StateMachine.PredictedStateMachine
+  _predictionPolicySource: 0
+  _predictionPolicy: 0
+  _defaultStateIndex: 0
+  _wrappedStates:
+  - _object: {fileID: 9036406173165184465}
+  - _object: {fileID: 2284479215161235376}
+--- !u!114 &9036406173165184465
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3857149077806430327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd6401ca1fbd1da48a66c3ca0d027e0c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Player.PlayerStates.PlayerInLobbyState
+  _predictionPolicySource: 0
+  _predictionPolicy: 0
+  _repeatInputFactor: 0.8
+  _extrapolateInput: 1
+  player: {fileID: 7294720926454559192}
+--- !u!114 &2284479215161235376
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3857149077806430327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd6a5e2d1593d5a4c94976df23e9dd4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Player.PlayerStates.EmptyState
+  _predictionPolicySource: 0
+  _predictionPolicy: 0
+  player: {fileID: 7294720926454559192}
 --- !u!1 &3919673278736660677
 GameObject:
   m_ObjectHideFlags: 0
@@ -1039,7 +1097,6 @@ GameObject:
   - component: {fileID: 2159904463975660318}
   - component: {fileID: 7238659562307412318}
   - component: {fileID: 6355740945602748941}
-  - component: {fileID: 1591429414908112517}
   - component: {fileID: 7502773944600098116}
   - component: {fileID: 8075951811692346190}
   - component: {fileID: 3541438279976310803}
@@ -1154,29 +1211,6 @@ MonoBehaviour:
   _predictionPolicy: 0
   visualHead: {fileID: 8284898165621438582}
   wormVisualHeadWithMaterial: {fileID: 3234903475071676460}
---- !u!114 &1591429414908112517
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3919673278736660677}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 57a60c86ca50db94e99247e426fa62a6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GameLoop.multiplayer.NetworkedPhysicsObject
-  _isSetup: 0
-  _prefabId: -2147483648
-  _hasPrefabScope: 0
-  _prefabScope: 0
-  _componentIndex: -2147483648
-  _shouldBePooled: 0
-  _parent: {fileID: 0}
-  _invertedPathToNearestParent: 
-  _directChildren: []
-  _networkRules: {fileID: 0}
-  _visitiblityRules: {fileID: 0}
 --- !u!114 &7502773944600098116
 MonoBehaviour:
   m_ObjectHideFlags: 0

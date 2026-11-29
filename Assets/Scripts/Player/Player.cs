@@ -7,9 +7,11 @@ using CreatureParts;
 using DG.Tweening;
 using GameLoop;
 using multiplayer;
+using Player.PlayerStates;
 using PurrNet;
 using PurrNet.Pooling;
 using PurrNet.Prediction;
+using PurrNet.Prediction.StateMachine;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -44,11 +46,6 @@ namespace Player
         private PredictedTransform headPT;
         private CreaturePart headPart;
         private bool loggedFirstTick;
-        private bool wantsLobbyMove;
-        private Vector3 lobbyTarget;
-        
-        public void SetLobbyMoveTarget(Vector3 target) { wantsLobbyMove = true; lobbyTarget = target; }
-        public void ClearLobbyMoveTarget() => wantsLobbyMove = false;
         
         protected override void Simulate(Input input, ref State state, float delta)
         {
@@ -91,21 +88,16 @@ namespace Player
             
             RefreshAllGrounding(delta);
             
-            if (input.lobbyMove && wormWired)
-            {
-                wormForwardMovement.TickDelta = delta;
-                wormForwardMovement.movementPhase = state.movementPhase;
-                inSimulate = true;
-
-                SetWormGrounding();                                          // difference 2
-                if (CurrentState == WormState.Idle) StartWormMoving();       // difference 1 (needs inSimulate = true)
-
-                MoveInLobby(input.lobbyTarget);
-                inSimulate = false;
-                state.movementPhase = wormForwardMovement.movementPhase;
-                return;
-            }
             if (CurrentState == WormState.Moving && !input.moveForward) { inSimulate = true; StopWormMoving(); inSimulate = false; }
+
+            if (SceneManager.GetActiveScene().name == "GameLobbyScene")
+            {
+                machine.SetState(lobbyState);
+            }
+            else
+            {
+                machine.SetState(emptyState);
+            }
             
             if (!isPlayerActive) return;
             
@@ -238,8 +230,6 @@ namespace Player
             public bool die, respawn;
             public Vector3 respawnPosition;
             public Quaternion respawnRotation;
-            public bool lobbyMove;
-            public Vector3 lobbyTarget;
             public float health;
             public bool healthValid;
             public void Dispose() {}
@@ -250,8 +240,6 @@ namespace Player
             input.moveForward = wantsMove;
             input.jump   |= wantsJump;    wantsJump = false;
             input.attack |= wantsAttack;  wantsAttack = false;
-            input.lobbyMove = wantsLobbyMove;
-            input.lobbyTarget = lobbyTarget;
             input.health = currentPlayerHealth;
             input.healthValid = true;
             
@@ -360,6 +348,7 @@ namespace Player
         public bool IsInvincible { get; set; }
 
         public bool canDie = false;
+        public bool wormWired;
 
         public GameObject headPrefab;
         
@@ -372,7 +361,7 @@ namespace Player
         private float attackTimer;
         
         private WormConstructor wormConstructor;
-        private bool wormWired, wormSetupDone; 
+        private bool wormSetupDone; 
         private Transform headGraphics;
         private int rollbackCount;
         
@@ -411,6 +400,11 @@ namespace Player
         
         public Material DeadBodyPartMaterial;
         private float statTimer; private int statFrames, statTicks, statMaxTicks;
+        public bool isPlayerActive = false;
+        
+        [SerializeField] private PredictedStateMachine machine;
+        [SerializeField] private PlayerInLobbyState lobbyState;
+        [SerializeField] private EmptyState emptyState;
         
         #endregion
         
@@ -437,8 +431,6 @@ namespace Player
         #endregion
         
         #region private variables
-
-        private bool isPlayerActive = false;
         
         #endregion
     
@@ -447,27 +439,12 @@ namespace Player
         
         private void FixedUpdate()
         {
-            
-            //Debug.Log(RegisterData.name);
-            
             if (!isPlayerActive) return;
-            
-            //SetWormGrounding();
 
             if (thirdPersonCamera != null)
             {
                 //RotateVisualHead();
             }
-
-            // if (IsWormAttacking)
-            // {
-            //     wormHeadBut.ReadyHeadbut();
-            // }
-            //
-            // if (IsWormInAttackCooldown)
-            // {
-            //     wormHeadBut.WormheadbutCoolDown();
-            // }
 
             if (isOwner)
             {
@@ -560,12 +537,6 @@ namespace Player
             {
                 part.GetComponent<CreaturePart>().MoveForward();
             }
-        }
-
-        public void MoveInLobby(Vector3 movePosition)
-        {
-            wormForwardMovement.MoveHeadTowardsPosition(movePosition);
-            wormForwardMovement.MoveWormBody();
         }
 
         public void DamagePlayer(Collision other, GameObject hitGameObject)
@@ -994,7 +965,7 @@ namespace Player
         //     CurrentState = WormState.Idle;
         // }
         
-        private void SetWormGrounding()
+        public void SetWormGrounding()
         {
             IsWormGrounded = false;
             

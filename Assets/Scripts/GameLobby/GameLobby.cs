@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using multiplayer;
 using Player;
+using Player.PlayerStates;
 using PurrNet;
 using TMPro;
 using Unity.VisualScripting;
@@ -98,7 +99,7 @@ namespace GameLobby
 
         private void FixedUpdate()
         {
-            if (LocalPlayer.Instance != null) LocalPlayer.Instance.SetLobbyMoveTarget(mouseWorldPosition);
+            if (LocalPlayer.Instance != null) LocalPlayer.Instance.GetComponent<PlayerInLobbyState>().SetLobbyMoveTarget(mouseWorldPosition);
         }
 
         private void OnLocalPlayerReady()
@@ -131,7 +132,7 @@ namespace GameLobby
         
         private void OnDisable()
         {
-            if (LocalPlayer.Instance != null) LocalPlayer.Instance.ClearLobbyMoveTarget();
+            if (LocalPlayer.Instance != null) LocalPlayer.Instance.GetComponent<PlayerInLobbyState>().ClearLobbyMoveTarget();
         }
 
         #endregion
