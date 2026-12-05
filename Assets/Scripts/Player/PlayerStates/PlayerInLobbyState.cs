@@ -44,18 +44,18 @@ namespace Player.PlayerStates
         
         protected override void Simulate(Input input, ref State state, float delta) { } //required by input
 
-        protected override void StateSimulate(in Input i, ref State state, float delta)
+        protected override void StateSimulate(in Input input, ref State state, float delta)
         {
-            if (!i.HasTarget || !player.wormWired) return;
+            if (!input.HasTarget || !player.wormWired) return;
 
             wormForwardMovement.TickDelta = delta;
             wormForwardMovement.movementPhase = state.MovementPhase;
             
             player.SetWormGrounding();
-            wormForwardMovement.MoveHeadTowardsPosition(i.Target);
+            wormForwardMovement.MoveHeadTowardsPosition(input.Target);
             wormForwardMovement.MoveWormBody();
             
-            base.StateSimulate(i, ref state, delta);
+            base.StateSimulate(input, ref state, delta);
         }
         
         public override void Exit()
