@@ -453,6 +453,7 @@ GameObject:
   - component: {fileID: 9036406173165184465}
   - component: {fileID: -6606392670397362194}
   - component: {fileID: 7275998082971561163}
+  - component: {fileID: 2662640582622305561}
   - component: {fileID: 2284479215161235376}
   m_Layer: 0
   m_Name: Player
@@ -521,9 +522,10 @@ MonoBehaviour:
   DeadBodyPartMaterial: {fileID: 0}
   isPlayerActive: 0
   stateMachine: {fileID: 4075652918150390899}
-  lobbyState: {fileID: 9036406173165184465}
+  playerInLobbyState: {fileID: 9036406173165184465}
   playerStaticState: {fileID: -6606392670397362194}
   playerAliveInGameState: {fileID: 7275998082971561163}
+  playerDeadInGameState: {fileID: 2662640582622305561}
   emptyState: {fileID: 2284479215161235376}
 --- !u!120 &4146875160849447740
 LineRenderer:
@@ -1056,6 +1058,7 @@ MonoBehaviour:
   - _object: {fileID: 9036406173165184465}
   - _object: {fileID: -6606392670397362194}
   - _object: {fileID: 7275998082971561163}
+  - _object: {fileID: 2662640582622305561}
   - _object: {fileID: 2284479215161235376}
 --- !u!114 &9036406173165184465
 MonoBehaviour:
@@ -1110,11 +1113,22 @@ MonoBehaviour:
   wantsJump: 0
   wantsAttack: 0
   currentPlayerHealth: 0
-  isWormAttacking: 0
-  isWormInAttackCooldown: 0
-  isWormJumping: 0
-  isWormMoving: 0
-  isWormIdle: 0
+  wormMovementState: 0
+--- !u!114 &2662640582622305561
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3857149077806430327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c160bd59e8ead184e81470962c6564ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Player.PlayerStates.PlayerDeadInGameState
+  _predictionPolicySource: 0
+  _predictionPolicy: 0
+  player: {fileID: 7294720926454559192}
 --- !u!114 &2284479215161235376
 MonoBehaviour:
   m_ObjectHideFlags: 0

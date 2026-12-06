@@ -72,18 +72,30 @@ namespace Player
                 playerSpawning.OnWormWired();
             }
             
-            if (state.deadPartIds.Count > 0)
-            {
-                state.deadPartTimer -= delta;
-                if (state.deadPartTimer <= 0f)
-                    DeleteDeadParts(state.deadPartIds);
-            }
+            // if (state.deadPartIds.Count > 0)
+            // {
+            //     state.deadPartTimer -= delta;
+            //     if (state.deadPartTimer <= 0f)
+            //         DeleteDeadParts(state.deadPartIds);
+            // }
             
             RefreshAllGrounding(delta);
 
+            if (input.die && !state.isDead)
+            {
+                state.isDead = true;
+            }
+            else if (input.respawn)
+            {
+                state.isDead = false;
+                playerSpawning.TeleportWorm(input.respawnPosition, input.respawnRotation);
+                GetComponent<WormPhysics>().ToggleWormCollisions(true);
+                GetComponent<WormPhysics>().ToggleWormKinematics(false);
+            }
+
             if (SceneManager.GetActiveScene().name == "GameLobbyScene")
             {
-                SwitchToState(lobbyState);
+                SwitchToState(playerInLobbyState);
             }
             else if ((SceneManager.GetActiveScene().name == "PartSelectionScene") || (SceneManager.GetActiveScene().name == "CreatureBuildingScene" || (SceneManager.GetActiveScene().name == "GameEndScene")))
             {
@@ -91,7 +103,14 @@ namespace Player
             }
             else if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
             {
-                SwitchToState(playerAliveInGameState);
+                if (state.isDead)
+                {
+                    SwitchToState(playerDeadInGameState);
+                }
+                else
+                {
+                    SwitchToState(playerAliveInGameState);
+                }
             }
             else
             {
@@ -104,29 +123,6 @@ namespace Player
             inSimulate = true;
             
             wormForwardMovement.lookDirection = input.lookForward;
-            
-            if (input.die && !state.isDead)
-            {
-                state.isDead = true;
-
-                wormHeadCopy = DuplicatePartForDeath(wormHead.gameObject, headPrefab, state.deadPartIds);
-                foreach (Transform bodySegment in wormBodySegments)
-                    DuplicatePartForDeath(bodySegment.gameObject, wormSegmentPrefab, state.deadPartIds);
-                foreach (GameObject attachedPart in attachedWormParts)
-                    DuplicatePartForDeath(attachedPart, attachedPart.GetComponent<PartDragging>().partData.prefab, state.deadPartIds);
-                
-                state.deadPartTimer = GameParameters.DeadPartDeleteTime;
-
-                GetComponent<WormPhysics>().ToggleWormCollisions(false);
-                GetComponent<WormPhysics>().ToggleWormKinematics(true);
-            }
-            else if (input.respawn)
-            {
-                state.isDead = false;
-                playerSpawning.TeleportWorm(input.respawnPosition, input.respawnRotation);
-                GetComponent<WormPhysics>().ToggleWormCollisions(true);
-                GetComponent<WormPhysics>().ToggleWormKinematics(false);
-            }
 
             CurrentState = state.isDead ? WormState.Dead : WormState.Alive;
             if (state.isDead) { inSimulate = false; return; }
@@ -340,9 +336,10 @@ namespace Player
         public bool isPlayerActive = false;
         
         public PredictedStateMachine stateMachine;
-        [SerializeField] private PlayerInLobbyState lobbyState;
+        [SerializeField] private PlayerInLobbyState playerInLobbyState;
         [SerializeField] private PlayerStaticState playerStaticState;
         [SerializeField] private PlayerAliveInGameState playerAliveInGameState;
+        [SerializeField] private PlayerDeadInGameState playerDeadInGameState;
         [SerializeField] private EmptyState emptyState;
         
         #endregion
@@ -741,54 +738,6 @@ namespace Player
             return wormBodySegments.Count == WormSegmentCount;
         }
         
-        private GameObject DuplicatePartForDeath(GameObject original, GameObject sourcePrefab, DisposableList<PredictedObjectID> deadIds)
-        { 
-            PredictedObjectID? id = predictionManager.hierarchy.Create(
-                sourcePrefab, original.transform.position, original.transform.rotation);
-            GameObject copy = id.GetGameObject(predictionManager);
-            if (copy == null)
-            {
-                Debug.LogWarning($"Could not create dead part from {sourcePrefab.name}, is it in the registered prefab list?");
-                return null; 
-            }
-
-            deadIds.Add(id.Value);
-            
-            
-            if (copy.GetComponent<DeadBodyPart>() == null)
-                copy.AddComponent<DeadBodyPart>();
-            
-           if (copy.GetComponent<CreatureBodySegment>() != null)
-           {
-               copy.GetComponent<CreatureBodySegment>().visualBodySegment.GetComponent<MeshRenderer>().material =
-                   original.GetComponent<CreatureBodySegment>().visualBodySegment.GetComponent<MeshRenderer>().material;
-               print("copy material set to: " + copy.GetComponent<CreatureBodySegment>().visualBodySegment.GetComponent<MeshRenderer>().material);
-           }
-           else if (copy.GetComponent<WormHead>() != null)
-           {
-               copy.GetComponent<WormHead>().wormVisualHeadWithMaterial.GetComponent<MeshRenderer>().material =
-                   original.GetComponent<WormHead>().wormVisualHeadWithMaterial.GetComponent<MeshRenderer>().material;
-           }
-           
-           Rigidbody originalRb = original.GetComponent<Rigidbody>();
-           Rigidbody copyRb = copy.GetComponent<Rigidbody>();
-    
-            if (originalRb != null && copyRb != null)
-            {
-                copyRb.isKinematic = false;
-                copyRb.useGravity = true;
-                copyRb.linearVelocity = originalRb.linearVelocity * GameParameters.DeadPartVelocityMultiplier;
-                copyRb.angularVelocity = originalRb.angularVelocity * GameParameters.DeadPartVelocityMultiplier;
-            }
-            
-            foreach (Joint joint in copy.GetComponents<Joint>())
-                Destroy(joint);
-            foreach (Joint joint in copy.GetComponentsInChildren<Joint>())
-                Destroy(joint);
-
-            return copy;
-        }
-        
         public void SetWormGrounding()
         {
             IsWormGrounded = false;
@@ -838,14 +787,6 @@ namespace Player
             float signedAngle = Vector3.SignedAngle(headGraphics.forward, cameraForward, Vector3.up);
             float clampedAngle = Mathf.Clamp(signedAngle, -90f, 90f);
             wormVisualHead.rotation = Quaternion.AngleAxis(clampedAngle, Vector3.up) * headGraphics.rotation;
-        }
-        
-        private void DeleteDeadParts(DisposableList<PredictedObjectID> ids)
-        {
-            for (int i = 0; i < ids.Count; i++)
-                predictionManager.hierarchy.Delete(ids[i]);
-            ids.Clear();
-            wormHeadCopy = null;
         }
 
         #endregion
