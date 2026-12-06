@@ -450,6 +450,7 @@ GameObject:
   - component: {fileID: 4573972930048522442}
   - component: {fileID: 3519032276551066579}
   - component: {fileID: 4075652918150390899}
+  - component: {fileID: 3614649226191126004}
   - component: {fileID: 9036406173165184465}
   - component: {fileID: -6606392670397362194}
   - component: {fileID: 7275998082971561163}
@@ -522,6 +523,7 @@ MonoBehaviour:
   DeadBodyPartMaterial: {fileID: 0}
   isPlayerActive: 0
   stateMachine: {fileID: 4075652918150390899}
+  playerNotBuiltState: {fileID: 3614649226191126004}
   playerInLobbyState: {fileID: 9036406173165184465}
   playerStaticState: {fileID: -6606392670397362194}
   playerAliveInGameState: {fileID: 7275998082971561163}
@@ -1055,11 +1057,27 @@ MonoBehaviour:
   _predictionPolicy: 0
   _defaultStateIndex: 0
   _wrappedStates:
+  - _object: {fileID: 3614649226191126004}
   - _object: {fileID: 9036406173165184465}
   - _object: {fileID: -6606392670397362194}
   - _object: {fileID: 7275998082971561163}
   - _object: {fileID: 2662640582622305561}
   - _object: {fileID: 2284479215161235376}
+--- !u!114 &3614649226191126004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3857149077806430327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a06b976808fe494e81dfc2678a97b46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Player.PlayerStates.PlayerNotBuiltState
+  _predictionPolicySource: 0
+  _predictionPolicy: 0
+  player: {fileID: 0}
 --- !u!114 &9036406173165184465
 MonoBehaviour:
   m_ObjectHideFlags: 0

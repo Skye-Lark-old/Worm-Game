@@ -46,7 +46,12 @@ namespace Player.PlayerStates
 
         protected override void StateSimulate(in Input input, ref State state, float delta)
         {
-            if (!input.HasTarget || !player.wormWired) return;
+            if (!input.HasTarget) return;
+
+            if (wormForwardMovement == null)
+            {
+                wormForwardMovement = player.GetComponent<WormForwardMovement>();
+            }
 
             wormForwardMovement.TickDelta = delta;
             wormForwardMovement.movementPhase = state.MovementPhase;

@@ -5,7 +5,6 @@ using GameLoop;
 using multiplayer;
 using Player.PlayerStates;
 using PurrNet;
-using PurrNet.Pooling;
 using PurrNet.Prediction;
 using PurrNet.Prediction.StateMachine;
 using Unity.Cinemachine;
@@ -29,51 +28,32 @@ namespace Player
 
     public class Player : PredictedIdentity<Player.Input, Player.State>
     {
-        
         #region Purrdiction
-        
-        private int ticksThisFrame, dbgFrames;
-        private float statMaxLag;
-        private PredictedTransform headPT;
-        private CreaturePart headPart;
-        private bool loggedFirstTick;
-        
         public struct State : IPredictedData<State>
         {
             public bool isDead;
-            public bool wormBuilt;
             public WormState wormState;              
-            public DisposableList<PredictedObjectID> segmentIds;
-            public DisposableList<PredictedObjectID> deadPartIds;
             public float health;
-            public void Dispose()
-            {
-                segmentIds.Dispose();
-                deadPartIds.Dispose();
-            }
+            public void Dispose() { }
         }
         
         protected override State GetInitialState() => new State
         {
-            segmentIds = DisposableList<PredictedObjectID>.Create(),
-            deadPartIds = DisposableList<PredictedObjectID>.Create(),
             health = GameParameters.DefaultPlayerHealth
         };
 
         public struct Input : IPredictedData
         { 
-            public Vector3 lookForward;
             public bool die, respawn;
             public Vector3 respawnPosition;
             public Quaternion respawnRotation;
             public float health;
-            public bool healthValid;
             public void Dispose() {}
         }
         
         protected override void Simulate(Input input, ref State state, float delta)
         {
-            if (input.healthValid) state.health = Mathf.Clamp(input.health, 0f, maxPlayerHealth);
+            state.health = Mathf.Clamp(input.health, 0f, maxPlayerHealth);
             
             CurrentState = state.wormState;
 
@@ -85,21 +65,6 @@ namespace Player
 
         protected void SimulateInternal(Input input, ref State state, float delta)
         {
-            ticksThisFrame++;
-            
-            if (!loggedFirstTick) { loggedFirstTick = true;
-                Debug.Log($"[Worm] first Simulate tick owner={owner} isOwner={isOwner} wormBuilt={state.wormBuilt}"); }
-            
-            if (!state.wormBuilt && wormConstructor.CreateWormSegments(state.segmentIds))
-                state.wormBuilt = true;                          
-
-            if (!wormWired && wormConstructor.TryWireWorm(state.segmentIds))
-            {
-                wormWired = true;
-                wormHeadBut.CacheParts();
-                playerSpawning.OnWormWired();
-            }
-
             if (input.die && !state.isDead)
             {
                 state.isDead = true;
@@ -139,8 +104,6 @@ namespace Player
             if (!isPlayerActive) return;
             
             inSimulate = true;
-            
-            wormForwardMovement.lookDirection = input.lookForward;
 
             CurrentState = state.isDead ? WormState.Dead : WormState.Alive;
             if (state.isDead) { inSimulate = false; return; }
@@ -148,17 +111,16 @@ namespace Player
             inSimulate = false;
         }
         
-        private void SwitchToState(IPredictedStateNodeBase node)
+        public void SwitchToState(IPredictedStateNodeBase node)
         {
-            if (stateMachine.currentStateNode != node) stateMachine.SetState(node);
+            var currentState = stateMachine.currentStateNode;
+            if (currentState == null || currentState is PlayerNotBuiltState) return;
+            if (currentState != node) stateMachine.SetState(node);
         }
         
         protected override void UpdateInput(ref Input input)
         {
             input.health = currentPlayerHealth;
-            input.healthValid = true;
-            
-            if (thirdPersonCamera != null) input.lookForward = thirdPersonCamera.transform.forward;
             
             input.die |= wantsDie;  wantsDie = false;
             if (wantsRespawn)
@@ -168,45 +130,6 @@ namespace Player
                 input.respawnRotation = respawnRot;
                 wantsRespawn = false;
             }
-        }
-        
-        private void LateUpdate()
-        {
-            if (isOwner)
-            {
-                statFrames++; statTicks += ticksThisFrame; statMaxTicks = Mathf.Max(statMaxTicks, ticksThisFrame);
-                statTimer += Time.unscaledDeltaTime;
-                
-                if (isOwner && wormHead != null)
-                {
-                    if (headPT == null) headPT = wormHead.GetComponent<PredictedTransform>();
-                    if (headPT != null && headPT.graphics != null)
-                        statMaxLag = Mathf.Max(statMaxLag, Vector3.Distance(wormHead.position, headPT.graphics.position));
-                }
-                
-                if (statTimer >= 2f)
-                {
-                    rollbackCount = 0;
-                    
-                    statTimer = 0; statFrames = 0; statTicks = 0; statMaxTicks = 0;
-                    statMaxLag = 0;
-                }
-            }
-            ticksThisFrame = 0;
-
-            if (isPlayerActive && thirdPersonCamera != null) RotateVisualHead();
-        }
-        
-        private void OnDrawGizmos()
-        {
-            if (wormHead == null) return;
-            Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(wormHead.position, 0.45f);
-        }
-        
-        public void RequestRespawn(Vector3 position, Quaternion rotation)
-        {
-            wantsRespawn = true; respawnPos = position; respawnRot = rotation; deathRequested = false;
         }
         
         protected override void UpdateView(State viewState, State? verified)
@@ -222,11 +145,21 @@ namespace Player
             else playerSpawning.HandleRespawnVisuals();
         }
         
-        private void OnRollbackFinished()
+        private void LateUpdate()
         {
-            if (!wormWired) return;
-            foreach (Transform s in wormBodySegments)     
-                if (s == null) { wormWired = false; return; }
+            if (isPlayerActive && thirdPersonCamera != null) RotateVisualHead();
+        }
+        
+        private void OnDrawGizmos()
+        {
+            if (wormHead == null) return;
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(wormHead.position, 0.45f);
+        }
+        
+        public void RequestRespawn(Vector3 position, Quaternion rotation)
+        {
+            wantsRespawn = true; respawnPos = position; respawnRot = rotation; deathRequested = false;
         }
         
         #endregion
@@ -249,7 +182,6 @@ namespace Player
         public bool IsInvincible { get; set; }
 
         public bool canDie = false;
-        public bool wormWired;
 
         public GameObject headPrefab;
         
@@ -261,7 +193,7 @@ namespace Player
         
         public float attackTimer;
         
-        private WormConstructor wormConstructor;
+        public WormConstructor wormConstructor;
         private bool wormSetupDone; 
         private Transform headGraphics;
         private int rollbackCount;
@@ -302,11 +234,12 @@ namespace Player
         public bool isPlayerActive = false;
         
         public PredictedStateMachine stateMachine;
-        [SerializeField] private PlayerInLobbyState playerInLobbyState;
-        [SerializeField] private PlayerStaticState playerStaticState;
+        [SerializeField] public PlayerNotBuiltState playerNotBuiltState;
+        [SerializeField] public PlayerInLobbyState playerInLobbyState;
+        [SerializeField] public PlayerStaticState playerStaticState;
         [SerializeField] public PlayerAliveInGameState playerAliveInGameState;
-        [SerializeField] private PlayerDeadInGameState playerDeadInGameState;
-        [SerializeField] private EmptyState emptyState;
+        [SerializeField] public PlayerDeadInGameState playerDeadInGameState;
+        [SerializeField] public EmptyState emptyState;
         
         #endregion
         
@@ -356,9 +289,7 @@ namespace Player
         {
             wormConstructor = GetComponent<WormConstructor>();
             playerSpawning = GetComponent<PlayerSpawning>();
-
-            predictionManager.onRollbackFinished -= OnRollbackFinished;
-            predictionManager.onRollbackFinished += OnRollbackFinished;
+            SwitchToState(playerNotBuiltState);
 
             playerID = owner.Value;
             
@@ -366,11 +297,6 @@ namespace Player
                 PlayerRegister.RegisterClient(playerID, true, true);
 
             playerSpawning.InitialSpawn();
-        }
-        
-        protected override void Destroyed()
-        {
-            if (predictionManager != null) predictionManager.onRollbackFinished -= OnRollbackFinished;
         }
         
         #endregion
@@ -448,7 +374,6 @@ namespace Player
 
             IsInvincible = true;
             
-            //this.GetComponent<PlayerNetwork>().RequestDeath();
             wantsDie = true;
             
             playerSpawning.TryToRespawn();
@@ -602,12 +527,10 @@ namespace Player
         
         public bool SanitizeWorm()
         {
-            if (!wormWired) return false;          // not built yet; nothing to clean
             int removed = wormBodySegments.RemoveAll(s => s == null);
             if (removed > 0)
             {
                 Debug.LogWarning($"[Worm] removed {removed} dead segment refs, forcing rewire");
-                wormWired = false;
                 return false;
             }
             return wormBodySegments.Count == WormSegmentCount;

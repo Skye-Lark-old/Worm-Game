@@ -76,8 +76,6 @@ namespace Player.PlayerStates
 
         protected override void StateSimulate(in Input input, ref State state, float delta)
         {
-            if (!player.wormWired) return;
-            
             currentPlayerHealth += GameParameters.PlayerHealthRegen;
 
             wormMovementState = state.WormMovementState;
