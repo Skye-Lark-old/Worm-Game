@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using CreatureBuilder;
 using CreatureParts;
 using GameLoop;
 using multiplayer;
@@ -12,8 +11,6 @@ using PurrNet.Prediction.StateMachine;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.Serialization;
-using WormLeague;
 
 namespace Player
 {
@@ -41,18 +38,49 @@ namespace Player
         private CreaturePart headPart;
         private bool loggedFirstTick;
         
+        public struct State : IPredictedData<State>
+        {
+            public bool isDead;
+            public bool wormBuilt;
+            public WormState wormState;              
+            public DisposableList<PredictedObjectID> segmentIds;
+            public DisposableList<PredictedObjectID> deadPartIds;
+            public float health;
+            public void Dispose()
+            {
+                segmentIds.Dispose();
+                deadPartIds.Dispose();
+            }
+        }
+        
+        protected override State GetInitialState() => new State
+        {
+            segmentIds = DisposableList<PredictedObjectID>.Create(),
+            deadPartIds = DisposableList<PredictedObjectID>.Create(),
+            health = GameParameters.DefaultPlayerHealth
+        };
+
+        public struct Input : IPredictedData
+        { 
+            public Vector3 lookForward;
+            public bool die, respawn;
+            public Vector3 respawnPosition;
+            public Quaternion respawnRotation;
+            public float health;
+            public bool healthValid;
+            public void Dispose() {}
+        }
+        
         protected override void Simulate(Input input, ref State state, float delta)
         {
             if (input.healthValid) state.health = Mathf.Clamp(input.health, 0f, maxPlayerHealth);
             
-            // restore the working copies from rolled-back state
             CurrentState = state.wormState;
 
             SimulateInternal(input, ref state, delta);
 
             // save them back so a rollback restores them
             state.wormState = CurrentState;
-            state.attackTimerLeft = attackTimer;
         }
 
         protected void SimulateInternal(Input input, ref State state, float delta)
@@ -71,15 +99,6 @@ namespace Player
                 wormHeadBut.CacheParts();
                 playerSpawning.OnWormWired();
             }
-            
-            // if (state.deadPartIds.Count > 0)
-            // {
-            //     state.deadPartTimer -= delta;
-            //     if (state.deadPartTimer <= 0f)
-            //         DeleteDeadParts(state.deadPartIds);
-            // }
-            
-            RefreshAllGrounding(delta);
 
             if (input.die && !state.isDead)
             {
@@ -119,7 +138,6 @@ namespace Player
             
             if (!isPlayerActive) return;
             
-            SetWormGrounding();
             inSimulate = true;
             
             wormForwardMovement.lookDirection = input.lookForward;
@@ -133,56 +151,6 @@ namespace Player
         private void SwitchToState(IPredictedStateNodeBase node)
         {
             if (stateMachine.currentStateNode != node) stateMachine.SetState(node);
-        }
-        
-        private void RefreshAllGrounding(float delta)
-        {
-            if (headPart == null) headPart = wormHead.GetComponent<CreaturePart>();
-            if (headPart != null) headPart.RefreshGrounding(delta);
-
-            for (int i = 0; i < segmentParts.Count; i++)
-            {
-                if (segmentParts[i] == null) { wormWired = false; continue; }   
-                segmentParts[i].RefreshGrounding(delta);
-            }
-
-            foreach (var part in attachedWormParts)
-                if (part != null) part.GetComponent<CreaturePart>().RefreshGrounding(delta);
-        }
-
-        public struct State : IPredictedData<State>
-        {
-            public bool isDead;
-            public bool wormBuilt;
-            public WormState wormState;              
-            public float attackTimerLeft;
-            public DisposableList<PredictedObjectID> segmentIds;
-            public DisposableList<PredictedObjectID> deadPartIds;
-            public float deadPartTimer;
-            public float health;
-            public void Dispose()
-            {
-                segmentIds.Dispose();
-                deadPartIds.Dispose();
-            }
-        }
-        
-        protected override State GetInitialState() => new State
-        {
-            segmentIds = DisposableList<PredictedObjectID>.Create(),
-            deadPartIds = DisposableList<PredictedObjectID>.Create(),
-            health = GameParameters.DefaultPlayerHealth
-        };
-
-        public struct Input : IPredictedData
-        { 
-            public Vector3 lookForward;
-            public bool die, respawn;
-            public Vector3 respawnPosition;
-            public Quaternion respawnRotation;
-            public float health;
-            public bool healthValid;
-            public void Dispose() {}
         }
         
         protected override void UpdateInput(ref Input input)
@@ -244,12 +212,12 @@ namespace Player
         protected override void UpdateView(State viewState, State? verified)
         {
             if (!isOwner) currentPlayerHealth = viewState.health;
-
+        
             if (viewState.isDead == viewWasDead) return;
             
             if (viewState.isDead == viewWasDead) return;
             viewWasDead = viewState.isDead;
-
+        
             if (viewState.isDead) { OnWormDeath?.Invoke(); HandleDeathObservers(); }
             else playerSpawning.HandleRespawnVisuals();
         }
@@ -307,8 +275,6 @@ namespace Player
         public float maxPlayerHealth = GameParameters.DefaultPlayerHealth;
         public float currentPlayerHealth = GameParameters.DefaultPlayerHealth;
 
-        public event Action<HitInfo> OnTakeDamage;
-
         public GameObject thirdPersonCamera;
         public CinemachineImpulseSource screenShakeImpulseSource;
         public GameObject wormSegmentPrefab;
@@ -338,7 +304,7 @@ namespace Player
         public PredictedStateMachine stateMachine;
         [SerializeField] private PlayerInLobbyState playerInLobbyState;
         [SerializeField] private PlayerStaticState playerStaticState;
-        [SerializeField] private PlayerAliveInGameState playerAliveInGameState;
+        [SerializeField] public PlayerAliveInGameState playerAliveInGameState;
         [SerializeField] private PlayerDeadInGameState playerDeadInGameState;
         [SerializeField] private EmptyState emptyState;
         
@@ -346,6 +312,7 @@ namespace Player
         
         #region Events
         
+        public event Action<HitInfo> OnTakeDamage;
         public event Action<string> OnPlayerTeamChanged;
         public event Action OnWormMoveForwardStart;
         public event Action OnWormMoveForwardEnd;
@@ -372,16 +339,10 @@ namespace Player
     
         #region Built-In Methods
         
-        
         private void FixedUpdate()
         {
             if (!isPlayerActive) return;
-
-            if (thirdPersonCamera != null)
-            {
-                //RotateVisualHead();
-            }
-
+            
             if (isOwner)
             {
                 if (currentPlayerHealth < maxPlayerHealth && CurrentState != WormState.Dead)
@@ -393,7 +354,6 @@ namespace Player
 
         protected override void LateAwake()
         {
-            Debug.Log($"[PlayerLife] LateAwake id={GetInstanceID()} owner={owner} isOwner={isOwner} scene='{gameObject.scene.name}' totalPlayers={FindObjectsByType<Player>(FindObjectsSortMode.None).Length}", this);
             wormConstructor = GetComponent<WormConstructor>();
             playerSpawning = GetComponent<PlayerSpawning>();
 
@@ -410,7 +370,6 @@ namespace Player
         
         protected override void Destroyed()
         {
-            Debug.Log($"[PlayerLife] Destroyed id={GetInstanceID()} owner={owner}", this);
             if (predictionManager != null) predictionManager.onRollbackFinished -= OnRollbackFinished;
         }
         
@@ -421,7 +380,7 @@ namespace Player
         public void ActivatePlayer() => isPlayerActive = true;
         public void DeactivatePlayer() => isPlayerActive = false;
         
-        public void SetPlayernameFromLobby(string username, PlayerID playerID)
+        public void SetPlayerNameFromLobby(string username, PlayerID playerID)
         {
             if (playerID == owner)
             {
@@ -429,91 +388,7 @@ namespace Player
             }
         }
 
-        public void DamagePlayer(Collision other, GameObject hitGameObject)
-        {
-            if (!isOwner) return;
-
-            if (IsInvincible) return;
-
-            if (GameParameters.IsInvincibleInGame) return;
-            
-            if (other.transform.IsChildOf(transform)) return;
-            
-            float collisionForce = other.impulse.magnitude;
-
-            if (hitGameObject.GetComponent<WormHead>() != null)
-            {
-                if ((playerAliveInGameState.wormMovementState == PlayerAliveInGameState.WormMovementState.Attacking || playerAliveInGameState.wormMovementState == PlayerAliveInGameState.WormMovementState.InAttackCooldown))
-                {
-                    collisionForce *= GameParameters.HeadbutDamageReductionOnHead;
-
-                    if (other.gameObject.TryGetComponent(out Ball ball))
-                    {
-                        ApplyHeadbuttScreenShake(other.impulse);
-                        OnWormHeadbutHitBall?.Invoke(other.GetContact(0).point);
-                    }
-                    else if (other.gameObject.TryGetComponent(out ShellPart shellPart) && shellPart.ParentPlayer != this)
-                    {
-                        ApplyHeadbuttScreenShake(other.impulse);
-                        OnWormHeadbutHitShell?.Invoke();
-                    }
-                    else if (other.gameObject.TryGetComponent(out CreaturePart creaturePart) && creaturePart.ParentPlayer != this)
-                    {
-                        ApplyHeadbuttScreenShake(other.impulse);
-                        OnWormHeadbutHitPlayer?.Invoke();
-                    }
-                    else
-                    {
-                        OnWormHeadbutHitOther?.Invoke();
-                    }
-                }
-                else
-                {
-                    collisionForce *= GameParameters.HeadDamageMultiplier;
-                }
-            }
-            if (other.gameObject.GetComponent<ShellPart>() != null)
-            {
-                collisionForce *= GameParameters.ShellDamageReduction;
-            }
-            Vector3 contactPoint = other.GetContact(0).point;
-            Vector3 hitDirection = other.impulse.normalized;
-
-            if (other.gameObject.GetComponent<SpikePart>() != null)
-            {
-                if (collisionForce > GameParameters.MinSpikeCollisionForceToDamage)
-                {
-                    float damage = collisionForce * GameParameters.SpikeForceToDamageMultiplier;
-                    TakeDamage(new HitInfo { damage = damage, contactPoint = contactPoint, direction = hitDirection });
-                }
-            }
-            if (other.gameObject.GetComponent<FiredProjectile>() != null)
-            {
-                if (other.gameObject.GetComponent<FiredProjectile>().firingPlayer == gameObject) return;
-                
-                if (collisionForce > GameParameters.MinProjectileCollisionForceToDamage)
-                {
-                    float damage = collisionForce * GameParameters.ProjectileForceToDamageMultiplier;
-                    TakeDamage(new HitInfo { damage = damage, contactPoint = contactPoint, direction = hitDirection });
-                }
-            }
-            else if (collisionForce > GameParameters.MinBluntCollisionForceToDamage)
-            {
-                Debug.Log($"Blunt collision between {hitGameObject.name} and {other.gameObject.name} with force: {collisionForce}", other.gameObject);
-                float damage = collisionForce * GameParameters.BluntForceToDamageMultiplier;
-                if (LocalPlayer.Instance == this) TakeDamage(new HitInfo { damage = damage, contactPoint = contactPoint, direction = hitDirection });
-            }
-
-            if (isOwner)
-            {
-                if (CurrentState != WormState.Dead && currentPlayerHealth < 0)
-                {
-                    OnPlayerDeath();
-                }
-            } 
-        }
-
-        private void ApplyHeadbuttScreenShake(Vector3 velocity)
+        public void ApplyHeadbuttScreenShake(Vector3 velocity)
         {
             velocity *= GameParameters.HeadButtScreenShakeMultiplier;
             velocity = velocity.normalized * Mathf.Min(velocity.magnitude, GameParameters.MaxHeadbuttScreenShake);
@@ -608,7 +483,7 @@ namespace Player
         
         #region Private Methods
 
-        private void TakeDamage(HitInfo hitInfo)
+        public void TakeDamage(HitInfo hitInfo)
         {
             currentPlayerHealth -= hitInfo.damage;
             

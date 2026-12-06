@@ -28,6 +28,8 @@ namespace CreatureParts
         public Vector3 GroundNormal { get; private set; }
         public float TimeSinceLastGrounded { get; private set; }
 
+        private Rigidbody partRigidbody;
+
         public Player.Player ParentPlayer
         {
             get
@@ -61,12 +63,18 @@ namespace CreatureParts
         protected void Awake()
         {
             partCollider = GetComponent<Collider>();
+            partRigidbody = GetComponent<Rigidbody>();
             GroundObject = null;
         }
 
         protected override void Simulate(ref PartState state, float delta)
         {
             if (state.ScrunchTimeLeft > 0f) state.ScrunchTimeLeft -= delta;
+
+            if (gameObject.activeSelf && !partRigidbody.isKinematic)
+            {
+                RefreshGrounding(delta);
+            }
         }
 
         #endregion
@@ -138,7 +146,7 @@ namespace CreatureParts
                 }
             }
 
-            LocalPlayer.Instance.DamagePlayer(other, gameObject);
+            LocalPlayer.Instance.playerAliveInGameState.DamagePlayer(other, gameObject);
         }
         
         #endregion

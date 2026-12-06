@@ -207,7 +207,7 @@ namespace GameLobby
 
                 foreach (Player.Player playerObject in FindObjectsByType<Player.Player>(FindObjectsSortMode.None))
                 {
-                    playerObject.SetPlayernameFromLobby(player.Value.name, player.Key);
+                    playerObject.SetPlayerNameFromLobby(player.Value.name, player.Key);
                 }
                 
                 GameObject textObject = Instantiate(playerUsernameTextPrefab, playerList.transform);
