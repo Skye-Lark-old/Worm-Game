@@ -1,4 +1,5 @@
 using System;
+using CreatureParts;
 using PurrNet.Prediction;
 using PurrNet.Prediction.StateMachine;
 using UnityEngine;
@@ -7,6 +8,16 @@ namespace Player.PlayerStates
 {
     public class PlayerAliveInGameState : PredictedStateNode<PlayerAliveInGameState.Input, PlayerAliveInGameState.State>
     {
+        //these could be further split into individual states if necessary
+        public enum WormMovementState
+        {
+            Idle,
+            Attacking,
+            InAttackCooldown,
+            Jumping,
+            Moving
+        }
+        
         public event Action OnWormHeadbutLaunch;
         
         [SerializeField] private Player player;
@@ -15,6 +26,8 @@ namespace Player.PlayerStates
         public bool wantsJump = false;
         public bool wantsAttack = false;
         public float currentPlayerHealth;
+        
+        public WormMovementState wormMovementState = WormMovementState.Idle;
         
         private WormForwardMovement wormForwardMovement;
         
@@ -31,6 +44,8 @@ namespace Player.PlayerStates
         public struct State : IPredictedData<State>
         {
             public float MovementPhase;
+            public WormMovementState WormMovementState;
+            public float AttackTimer;
             public void Dispose() {}
         }
 
@@ -42,6 +57,8 @@ namespace Player.PlayerStates
         public override void Enter()
         {
             //set up player, refactor from playerSpawning?
+            currentState.WormMovementState = WormMovementState.Idle;
+            currentState.AttackTimer = 0f;
         }
 
         protected override void UpdateInput(ref Input input)
@@ -60,43 +77,52 @@ namespace Player.PlayerStates
         {
             if (!player.wormWired) return;
 
+            wormMovementState = state.WormMovementState;
+            player.attackTimer = state.AttackTimer;
             player.inSimulate = true;
 
             wormForwardMovement.TickDelta = delta;
             wormForwardMovement.movementPhase = state.MovementPhase;
+            wormForwardMovement.lookDirection = input.lookForward;
             
             player.SetWormGrounding();
+
+            if (wormMovementState == WormMovementState.Moving && !input.moveForward)
+            {
+                StopWormMoving(); 
+            }
             
-            if (player.IsWormAttacking)
+            if (wormMovementState == WormMovementState.Attacking)
             {
                 player.wormHeadBut.ReadyHeadbut();
                 player.attackTimer -= delta;
                 if (player.attackTimer <= 0f)
                 {
-                    player.CurrentState = WormState.AttackCooldown;
+                    wormMovementState = WormMovementState.InAttackCooldown;
                     player.attackTimer = GameParameters.WormHeadButCoolDown;
                     player.wormHeadBut.EndHeadBut();
                     OnWormHeadbutLaunch?.Invoke();
                 }
             }
-            else if (player.IsWormInAttackCooldown)
+            else if (wormMovementState == WormMovementState.InAttackCooldown)
             {
                 player.wormHeadBut.WormheadbutCoolDown();
                 player.attackTimer -= delta;
-                if (player.attackTimer <= 0f) player.CurrentState = WormState.Idle;
+                if (player.attackTimer <= 0f) wormMovementState = WormMovementState.Idle;
             }
 
             if (player.CurrentState != WormState.Dead)
             {
-                if (input.attack) player.Attack();
-                if (input.jump) player.Jump();
-                if (input.moveForward && player.CurrentState == WormState.Idle) player.StartWormMoving();
-                else if (!input.moveForward && player.CurrentState == WormState.Moving) player.StopWormMoving();
-                if (input.moveForward) player.MoveForward();
+                if (input.attack) Attack();
+                if (input.jump) Jump();
+                if (input.moveForward && wormMovementState == WormMovementState.Idle) StartWormMoving();
+                else if (!input.moveForward && wormMovementState == WormMovementState.Moving) StopWormMoving();
+                if (input.moveForward) MoveForward();
             }
 
             state.MovementPhase = wormForwardMovement.movementPhase;
-
+            state.WormMovementState = wormMovementState;
+            state.AttackTimer = player.attackTimer;
             player.inSimulate = false;
             base.StateSimulate(input, ref state, delta);
         }
@@ -106,5 +132,74 @@ namespace Player.PlayerStates
             
         }
         
+        public void Attack()
+        {
+            if (!player.inSimulate)
+            {
+                wantsAttack = true;
+                return;
+            }
+
+            if (!player.IsWormGrounded || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown || player.CurrentState == WormState.Dead) return;
+
+            wormMovementState = WormMovementState.Attacking;
+            player.attackTimer = GameParameters.WormHeadbutTime;
+            //player.OnWormHeadbutCharge?.Invoke();
+        }
+        
+        public void Jump()
+        {
+            if (!player.inSimulate) { wantsJump = true;  return; }
+            
+            if (!player.IsWormGrounded || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown || player.CurrentState == WormState.Dead) return;
+            
+            player.wormJump.Jump();
+            
+            foreach (var part in player.attachedWormParts)
+            {
+                part.GetComponent<CreaturePart>().Jump();
+            }
+            
+            //OnWormJump?.Invoke();
+        }
+        
+        public void StartWormMoving()
+        {
+            if (!player.inSimulate) { wantsMove = true;  return; }
+            
+            if (player.CurrentState == WormState.Dead) return;
+            wormMovementState = WormMovementState.Moving;
+
+            //player.OnWormMoveForwardStart?.Invoke();
+        }
+        
+        public void StopWormMoving()
+        {
+            if (!player.inSimulate)
+            {
+                wantsMove = false;
+                return;
+            }
+
+            if (player.CurrentState == WormState.Dead) return;
+            wormMovementState = WormMovementState.Idle;
+
+            //OnWormMoveForwardEnd?.Invoke();
+        }
+        
+        public void MoveForward()
+        {
+            if (!player.isPlayerActive || wormMovementState == WormMovementState.Jumping || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown || player.CurrentState == WormState.Dead) return;
+            
+            if (!player.inSimulate) { wantsMove = true;  return; }
+            
+            wormForwardMovement.MoveHead();
+            wormForwardMovement.MoveWormBody();
+
+            foreach (var part in player.attachedWormParts)
+            {
+                part.GetComponent<CreaturePart>().MoveForward();
+            }
+        }
     }
 }

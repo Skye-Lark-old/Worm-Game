@@ -497,11 +497,10 @@ MonoBehaviour:
   _repeatInputFactor: 0.8
   _extrapolateInput: 1
   PlayerName: Player1
-  wormState: 0
-  attackTimerLeft: 0
   canDie: 0
   wormWired: 0
   headPrefab: {fileID: 5337178865086199065, guid: 5718f014bc1f8294c8a6b55f2c0961a2, type: 3}
+  inSimulate: 0
   attackTimer: 0
   playerScore: 1
   maxPlayerHealth: 100
@@ -521,7 +520,7 @@ MonoBehaviour:
   playerTeam: 
   DeadBodyPartMaterial: {fileID: 0}
   isPlayerActive: 0
-  machine: {fileID: 4075652918150390899}
+  stateMachine: {fileID: 4075652918150390899}
   lobbyState: {fileID: 9036406173165184465}
   playerStaticState: {fileID: -6606392670397362194}
   playerAliveInGameState: {fileID: 7275998082971561163}
@@ -1107,6 +1106,15 @@ MonoBehaviour:
   _repeatInputFactor: 0.8
   _extrapolateInput: 1
   player: {fileID: 7294720926454559192}
+  wantsMove: 0
+  wantsJump: 0
+  wantsAttack: 0
+  currentPlayerHealth: 0
+  isWormAttacking: 0
+  isWormInAttackCooldown: 0
+  isWormJumping: 0
+  isWormMoving: 0
+  isWormIdle: 0
 --- !u!114 &2284479215161235376
 MonoBehaviour:
   m_ObjectHideFlags: 0

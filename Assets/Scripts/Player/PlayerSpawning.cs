@@ -82,23 +82,9 @@ namespace Player
             }
         }
 
-        // protected override void OnDespawned()
-        // {
-        //     LocalPlayer.Unregister(player);
-        //     SceneManager.sceneLoaded -= OnSceneLoaded;
-        // }
-
         #endregion
         
         #region Public Methods
-
-        // public void SetSpawnPoint(GameObject inputSpawnpoint)
-        // {
-        //     spawnPoint = inputSpawnpoint.transform.position;
-        //     spawnRotation = inputSpawnpoint.transform.rotation;
-        //     spawnPointSet = true;
-        //     Debug.Log("spawnpoint set with position: " + spawnPoint + " ,rotation: " + spawnRotation);
-        // }
         
         public void SetWormInGameScene()
         {
@@ -242,31 +228,7 @@ namespace Player
         
         #endregion
         
-        
-        // [ServerRpc(runLocally: true)]
-        // private void SyncSpawnPointServer(Vector3 position, Quaternion rotation, Player syncPlayer)
-        // {
-        //     SyncSpawnPointObserver(position, rotation, syncPlayer);
-        // }
-        
-        // [ObserversRpc(runLocally: true)]
-        // private void SyncSpawnPointObserver(Vector3 position, Quaternion rotation, Player syncPlayer)
-        // {
-        //     if (syncPlayer != player) return;
-        //     spawnPoint = position;
-        //     spawnRotation = rotation;
-        //     spawnPointSet = true;
-        // }
-        
         #region Private Methods
-
-        // [ObserversRpc]
-        // private void SetKinematicStateObserver(bool isKinematic, Player playertoUpdate)
-        // {
-        //     if (playertoUpdate != player) return;
-        //     
-        //     GetComponent<WormPhysics>().ToggleWormKinematics(isKinematic);
-        // }
         
         private void SetWormSpawnRotation(Quaternion orientation)
         {
@@ -345,7 +307,6 @@ namespace Player
             Debug.Log($"Player spawned | owner: {player.owner} | isOwner: {player.isOwner} | localPlayer: {player.predictionManager.localPlayer}");
 
             // every peer, owner or not
-            player.CurrentState = WormState.Idle;
             player.IsWormGrounded = false;
             player.MaxVelocity = GameParameters.WormMaxVelocity;
 
@@ -359,39 +320,6 @@ namespace Player
         }
         
         void OnDisable() => Debug.Log($"[Spawn] PlayerSpawning disabled, activeSelf={gameObject.activeSelf}", this);
-
-        // private IEnumerator InitialSpawnAsOwner()
-        // {
-        //     LocalPlayer.Register(player);
-        //         
-        //     player.CurrentState = WormState.Idle;
-        //     player.IsWormGrounded = false;
-        //     player.MaxVelocity = GameParameters.WormMaxVelocity;
-        //
-        //     player.wormForwardMovement = GetComponent<WormForwardMovement>();
-        //     player.wormJump = GetComponent<WormJump>();
-        //     player.wormHeadBut = GetComponent<WormHeadBut>();
-        //     
-        //     player.wormBodySegments.Clear();
-        //     //GetComponent<WormConstructor>().CreateWormSegments();
-        //     
-        //     //GetComponent<WormConstructor>().ConstructWorm();
-        //     //GetComponent<WormPhysics>().AddCollidersToSegments();
-        //     //GetComponent<WormConstructor>().AddSegmentJointsAsServer(player);
-        //     //GetComponent<WormConstructor>().AddSegmentJoints();
-        //     //GetComponent<WormPhysics>().ToggleWormKinematics(true);
-        //
-        //     if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
-        //         SetWormInGameScene();
-        //     else if (SceneManager.GetActiveScene().name == "CreatureBuilderScene" && gameObject.activeSelf)
-        //         StartCoroutine(SetWormInCreatureBuilderScene());
-        //     else if (SceneManager.GetActiveScene().name == "GameLobbyScene")
-        //     {
-        //         SpawnPlayerInLobbyScene();
-        //     }
-        //     
-        //     yield return null;
-        // }
         
         public void OnWormWired()
         {
@@ -506,7 +434,6 @@ namespace Player
         private IEnumerator RespawnPlayerAsOwner()
         {
             Debug.Log("Respawning player as Owner" + player.PlayerName);
-            player.CurrentState = WormState.Idle;
             player.currentPlayerHealth = GameParameters.DefaultPlayerHealth;
             
             if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
@@ -516,27 +443,12 @@ namespace Player
                 StartCoroutine(AssignPlayerTeam());
             }
             
-            //yield return StartCoroutine(SpawnAtSpawnPoint());
             player.canDie = true;
             player.currentPlayerHealth = player.maxPlayerHealth;
             player.RequestRespawn(spawnPoint, spawnRotation);
             player.IsInvincible = false;
             yield return null;
         }
-
-        // [ServerRpc]
-        // private void RespawnPlayerAsNonOwnerServerRPC(Player playerToRespawn)
-        // {
-        //     RespawnPlayerAsNonOwnerObserversRPC(playerToRespawn);
-        // }
-        
-        // [ObserversRpc]
-        // private void RespawnPlayerAsNonOwnerObserversRPC(Player playerToRespawn)
-        // {
-        //     if (playerToRespawn != player) return;
-        //     
-        //     RespawnPlayerAsNonOwner();
-        // }
 
         public void RespawnPlayerAsNonOwner()
         {

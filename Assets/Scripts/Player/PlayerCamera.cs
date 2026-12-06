@@ -1,3 +1,4 @@
+using Player.PlayerStates;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -68,7 +69,7 @@ namespace Player
             orbitalFollow.HorizontalAxis.Value = final;
 
             //TODO: update using new methods in multiplayer
-            if (LocalPlayer.Instance.CurrentState == WormState.Moving)
+            if (LocalPlayer.Instance.stateMachine.currentStateNode is PlayerAliveInGameState)
             {
                 float playerSpeed = LocalPlayer.Instance.wormHead.GetComponent<Rigidbody>().linearVelocity.magnitude;
                 
