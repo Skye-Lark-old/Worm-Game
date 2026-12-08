@@ -3,6 +3,7 @@ using CreatureParts;
 using PurrNet.Prediction;
 using PurrNet.Prediction.StateMachine;
 using UnityEngine;
+using UnityEngine.Serialization;
 using WormLeague;
 
 namespace Player.PlayerStates
@@ -21,15 +22,16 @@ namespace Player.PlayerStates
         
         public event Action OnWormHeadbutLaunch;
         
-        [SerializeField] private Player player;
-        
         public bool wantsMove = false;
         public bool wantsJump = false;
         public bool wantsAttack = false;
         public float currentPlayerHealth;
         
         public WormMovementState wormMovementState = WormMovementState.Idle;
+
+        public PlayerGraphics playerGraphics;
         
+        private Player player;
         private WormForwardMovement wormForwardMovement;
         
         
@@ -53,6 +55,8 @@ namespace Player.PlayerStates
 
         public void Start()
         {
+            player = GetComponent<Player>();
+            playerGraphics = GetComponent<PlayerGraphics>();
             wormForwardMovement = player.GetComponent<WormForwardMovement>();
         }
 
@@ -81,7 +85,6 @@ namespace Player.PlayerStates
             currentPlayerHealth = Mathf.Clamp(input.Health, 0f, player.maxPlayerHealth);
 
             wormMovementState = state.WormMovementState;
-            player.attackTimer = state.AttackTimer;
 
             wormForwardMovement.TickDelta = delta;
             wormForwardMovement.movementPhase = state.MovementPhase;
@@ -97,11 +100,11 @@ namespace Player.PlayerStates
             if (wormMovementState == WormMovementState.Attacking)
             {
                 player.wormHeadBut.ReadyHeadbut();
-                player.attackTimer -= delta;
-                if (player.attackTimer <= 0f)
+                state.AttackTimer -= delta;
+                if (state.AttackTimer <= 0f)
                 {
                     wormMovementState = WormMovementState.InAttackCooldown;
-                    player.attackTimer = GameParameters.WormHeadButCoolDown;
+                    state.AttackTimer = GameParameters.WormHeadButCoolDown;
                     player.wormHeadBut.EndHeadBut();
                     OnWormHeadbutLaunch?.Invoke();
                 }
@@ -109,11 +112,11 @@ namespace Player.PlayerStates
             else if (wormMovementState == WormMovementState.InAttackCooldown)
             {
                 player.wormHeadBut.WormheadbutCoolDown();
-                player.attackTimer -= delta;
-                if (player.attackTimer <= 0f) wormMovementState = WormMovementState.Idle;
+                state.AttackTimer -= delta;
+                if (state.AttackTimer <= 0f) wormMovementState = WormMovementState.Idle;
             }
             
-            if (input.attack) Attack();
+            if (input.attack) TryAttack(ref state);
             if (input.jump) Jump();
             if (input.moveForward && wormMovementState == WormMovementState.Idle) StartWormMoving();
             else if (!input.moveForward && wormMovementState == WormMovementState.Moving) StopWormMoving();
@@ -121,7 +124,6 @@ namespace Player.PlayerStates
 
             state.MovementPhase = wormForwardMovement.movementPhase;
             state.WormMovementState = wormMovementState;
-            state.AttackTimer = player.attackTimer;
             base.StateSimulate(input, ref state, delta);
         }
         
@@ -130,12 +132,16 @@ namespace Player.PlayerStates
             
         }
         
-        public void Attack()
+        public void Attack() => wantsAttack = true;
+        
+        public void TryAttack(ref State state)
         {
-            if (!player.IsWormGrounded || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown) return;
+            if (!player.IsWormGrounded ||
+                wormMovementState == WormMovementState.Attacking ||
+                wormMovementState == WormMovementState.InAttackCooldown) return;
 
             wormMovementState = WormMovementState.Attacking;
-            player.attackTimer = GameParameters.WormHeadbutTime;
+            state.AttackTimer = GameParameters.WormHeadbutTime;
             //player.OnWormHeadbutCharge?.Invoke();
         }
         
@@ -169,7 +175,7 @@ namespace Player.PlayerStates
         
         public void MoveForward()
         {
-            if (!player.isPlayerActive || wormMovementState == WormMovementState.Jumping || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown) return;
+            if (wormMovementState == WormMovementState.Jumping || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown) return;
             
             wormForwardMovement.MoveHead();
             wormForwardMovement.MoveWormBody();
@@ -200,17 +206,17 @@ namespace Player.PlayerStates
 
                     if (other.gameObject.TryGetComponent(out Ball ball))
                     {
-                        player.ApplyHeadbuttScreenShake(other.impulse);
+                        playerGraphics.ApplyHeadbuttScreenShake(other.impulse);
                         //OnWormHeadbutHitBall?.Invoke(other.GetContact(0).point);
                     }
                     else if (other.gameObject.TryGetComponent(out ShellPart shellPart) && shellPart.ParentPlayer != this)
                     {
-                        player.ApplyHeadbuttScreenShake(other.impulse);
+                        playerGraphics.ApplyHeadbuttScreenShake(other.impulse);
                         //OnWormHeadbutHitShell?.Invoke();
                     }
                     else if (other.gameObject.TryGetComponent(out CreaturePart creaturePart) && creaturePart.ParentPlayer != this)
                     {
-                        player.ApplyHeadbuttScreenShake(other.impulse);
+                        playerGraphics.ApplyHeadbuttScreenShake(other.impulse);
                         //OnWormHeadbutHitPlayer?.Invoke();
                     }
                     else
@@ -235,7 +241,7 @@ namespace Player.PlayerStates
                 if (collisionForce > GameParameters.MinSpikeCollisionForceToDamage)
                 {
                     float damage = collisionForce * GameParameters.SpikeForceToDamageMultiplier;
-                    player.TakeDamage(new HitInfo { damage = damage, contactPoint = contactPoint });
+                    player.TakeDamage(new HitInfo { Damage = damage, ContactPoint = contactPoint });
                 }
             }
             if (other.gameObject.GetComponent<FiredProjectile>() != null)
@@ -245,14 +251,14 @@ namespace Player.PlayerStates
                 if (collisionForce > GameParameters.MinProjectileCollisionForceToDamage)
                 {
                     float damage = collisionForce * GameParameters.ProjectileForceToDamageMultiplier;
-                    player.TakeDamage(new HitInfo { damage = damage, contactPoint = contactPoint });
+                    player.TakeDamage(new HitInfo { Damage = damage, ContactPoint = contactPoint });
                 }
             }
             else if (collisionForce > GameParameters.MinBluntCollisionForceToDamage)
             {
                 Debug.Log($"Blunt collision between {hitGameObject.name} and {other.gameObject.name} with force: {collisionForce}", other.gameObject);
                 float damage = collisionForce * GameParameters.BluntForceToDamageMultiplier;
-                if (LocalPlayer.Instance == this) player.TakeDamage(new HitInfo { damage = damage, contactPoint = contactPoint });
+                if (LocalPlayer.Instance == this) player.TakeDamage(new HitInfo { Damage = damage, ContactPoint = contactPoint });
             }
 
             if (isOwner)
@@ -330,6 +336,5 @@ namespace Player.PlayerStates
                 }
             }
         }
-        
     }
 }

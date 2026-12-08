@@ -71,9 +71,9 @@ namespace Player
                     player.wormBodySegments[i + 1].GetComponent<CreatureBodySegment>();
             }
             
-            player.segmentParts.Clear();
+            player.SegmentParts.Clear();
             foreach (var s in player.wormBodySegments)
-                player.segmentParts.Add(s.GetComponent<CreaturePart>());
+                player.SegmentParts.Add(s.GetComponent<CreaturePart>());
 
             GetComponent<WormPhysics>().AddCollidersToSegments();
             AddSegmentJoints();                                   // your original method

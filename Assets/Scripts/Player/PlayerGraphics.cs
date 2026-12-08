@@ -23,12 +23,14 @@ namespace Player
         private Color? teamColor;
         
         private Player player;
+        private CinemachineImpulseSource screenShakeImpulseSource;
         void Awake() => player = GetComponent<Player>();
         
         void Start()
         {
             //SceneManager.sceneLoaded += OnSceneLoaded;
-
+            
+            screenShakeImpulseSource = gameObject.GetComponent<CinemachineImpulseSource>();
             if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
             {
                 EnterGameScene();
@@ -42,7 +44,7 @@ namespace Player
 
         private void UpdateBrokenTexture()
         {
-            float healthPercentage = Mathf.Clamp01(player.currentState.health / player.maxPlayerHealth);
+            float healthPercentage = Mathf.Clamp01(player.currentState.Health / player.maxPlayerHealth);
 
             Material brokenTexture = wormRenderer.wormMeshObject.GetComponent<MeshRenderer>().materials[1];
             Color brokenColor = brokenTexture.color;
@@ -73,6 +75,13 @@ namespace Player
 
             GetComponent<Player>().OnWormDeath -= OnPlayerDeath;
             GetComponent<PlayerSpawning>().OnWormRespawn -= OnWormRespawn;
+        }
+        
+        public void ApplyHeadbuttScreenShake(Vector3 velocity)
+        {
+            velocity *= GameParameters.HeadButtScreenShakeMultiplier;
+            velocity = velocity.normalized * Mathf.Min(velocity.magnitude, GameParameters.MaxHeadbuttScreenShake);
+            screenShakeImpulseSource.GenerateImpulseWithVelocity(velocity);
         }
 
         private void OnPlayerDeath()
@@ -146,6 +155,5 @@ namespace Player
         }
         
         #endregion
-        
     }
 }

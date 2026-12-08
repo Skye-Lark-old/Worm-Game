@@ -40,7 +40,7 @@ namespace Player
         {
             if (hitEffectCoroutine != null) StopCoroutine(hitEffectCoroutine);
 
-            PlayParticlesAtPoint(hitInfo.contactPoint);
+            PlayParticlesAtPoint(hitInfo.ContactPoint);
 
             hitEffectCoroutine = StartCoroutine(HitEffectCoroutine());
         }

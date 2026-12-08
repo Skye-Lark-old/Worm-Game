@@ -64,7 +64,7 @@ namespace Player.PlayerStates
             
             //OnWormDeath?.Invoke();
             
-            if (isOwner) player.currentState.health = 0;
+            if (isOwner) player.currentState.Health = 0;
 
             player.thirdPersonCamera.GetComponent<CinemachineBrain>().enabled = false;
 

@@ -98,7 +98,6 @@ namespace Player
             }
             else
             {
-                player.ActivatePlayer();
                 StartCoroutine(AssignPlayerTeam());
                 EnableWormVisually();
                 hasBeenVisuallyEnabledInGameScene = true;
@@ -130,7 +129,6 @@ namespace Player
             spawnSequenceDone = false;
             spawnSequenceStarted = true;
             StartCoroutine(SpawnAtSpawnPoint());
-            player.ActivatePlayer();
             StartCoroutine(AssignPlayerTeam());
         }
 
@@ -144,7 +142,6 @@ namespace Player
                 player.RegisterData.team.ToString() != "");
             
             string team = player.RegisterData.team.ToString();
-            player.SetPlayerTeam(team);
         }
         
         public IEnumerator SetWormInCreatureBuilderScene()
@@ -154,7 +151,6 @@ namespace Player
             wormPhysics.MakeWormKinematic();
             SetWormSpawnRotation(headRotationInCreatureBuilder);
             wormPhysics.PositionWormSegments(CreatureBuildingSpawnPoint);
-            player.DeactivatePlayer();
 
             if (player.owner == player.predictionManager.localPlayer)
             {
@@ -285,8 +281,6 @@ namespace Player
             {
                 hasBeenVisuallyEnabledInGameScene = false;
                 GetComponent<WormPhysics>().ToggleWormCollisions(false);
-                //TODO: ensure collisions are enabled in lobby
-                GetComponent<Player>().DeactivatePlayer();
             }
         }
         
@@ -338,13 +332,6 @@ namespace Player
 
         private void SpawnPlayerInLobbyScene()
         {
-            player.ActivatePlayer();
-            if (!player.SanitizeWorm())
-            {
-                lobbySetupPending = true;
-                Debug.Log("[Spawn] lobby setup deferred until the worm is wired");
-                return;
-            }
             lobbySetupPending = false;
             
             if (player.isOwner)
@@ -353,13 +340,11 @@ namespace Player
                 hasBeenVisuallyEnabledInGameScene = false;
 
                 GetComponent<WormPhysics>().ToggleWormKinematics(false);   // was true: the owner simulates now
-                Debug.Log($"[Spawn] lobby setup ok={player.SanitizeWorm()}");
             }
             
             else //hard coded as all players are non kinematic in lobby
             {
                 GetComponent<WormPhysics>().ToggleWormKinematics(false);
-                Debug.Log($"[Spawn] lobby setup ok={player.SanitizeWorm()}");
             }
             
         }
@@ -413,7 +398,7 @@ namespace Player
         private IEnumerator RespawnPlayerAsOwner()
         {
             Debug.Log("Respawning player as Owner" + player.playerName);
-            player.currentState.health = GameParameters.DefaultPlayerHealth;
+            player.currentState.Health = GameParameters.DefaultPlayerHealth;
             
             if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
             {
@@ -422,7 +407,7 @@ namespace Player
                 StartCoroutine(AssignPlayerTeam());
             }
             
-            player.currentState.health = player.maxPlayerHealth;
+            player.currentState.Health = player.maxPlayerHealth;
             player.RequestRespawn(spawnPoint, spawnRotation);
             yield return null;
         }
@@ -431,11 +416,6 @@ namespace Player
         {
             EnableWormVisually();
             Debug.Log("Respawning player as Nonowner" + player.playerName);
-            
-            // player.EnablePartForRespawn(player.wormHead.gameObject);
-            //
-            // foreach (Transform bodySegment in player.wormBodySegments)
-            //     player.EnablePartForRespawn(bodySegment.gameObject);
             
             StartCoroutine(GetComponent<PlayerPartAttachment>().ReactivateAttachedParts());
         }
@@ -461,7 +441,7 @@ namespace Player
             Debug.Log($"[Spawn] wait done, spawnPointSet={spawnPointSet}, Camera.main exists={Camera.main != null}");
             deathScreenUI = FindFirstObjectByType<DeathScreenUI>();
             player.thirdPersonCamera = Camera.main?.gameObject;
-            player.currentState.health = player.maxPlayerHealth;
+            player.currentState.Health = player.maxPlayerHealth;
             
             GetComponent<WormPhysics>().ToggleWormKinematics(true);
             yield return new WaitUntil(() => player.wormBodySegments.Count == player.WormSegmentCount);
@@ -503,12 +483,6 @@ namespace Player
             wp.ToggleWormKinematics(false);
             EnableWormVisually();
         }
-
-        // [ServerRpc]
-        // private void EnableWormServerRPC(Player playerToEnable)
-        // {
-        //     EnableWormObserverRPC(playerToEnable);
-        // }
         
         private void EnableWormLocal()
         {

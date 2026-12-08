@@ -16,83 +16,12 @@ namespace Player
 {
     public struct HitInfo
     {
-        public float damage;
-        public Vector3 contactPoint;
+        public float Damage;
+        public Vector3 ContactPoint;
     }
 
-    public class Player : PredictedIdentity<Player.Input, Player.State>
+    public class Player : PredictedIdentity<Player.State>
     {
-        #region Public Properties
-        [Header("Public Properties")]
-        public bool IsWormGrounded { get; set; }
-        public bool IsWormGroundedBySegments { get; set; }
-        public float MaxVelocity { get; set; }
-        
-        public bool IsInvincible { get; set; }
-        
-        #endregion
-        
-        #region public variables
-        
-        public string playerName = "";
-
-        public PlayerID playerID;
-        
-        public readonly List<CreaturePart> segmentParts = new();
-
-        public GameObject headPrefab;
-        
-        public Vector3 spawnPosition;
-        public Quaternion spawnRotation;
-        
-        public float attackTimer;
-        
-        public WormConstructor wormConstructor;
-        private bool wormSetupDone; 
-        private Transform headGraphics;
-        private int rollbackCount;
-        
-        public PlayerRegister.PlayerData RegisterData => PlayerRegister.Players[playerID];
-        
-        public int playerScore = 1;
-        public float maxPlayerHealth = GameParameters.DefaultPlayerHealth;
-
-        public GameObject thirdPersonCamera;
-        public CinemachineImpulseSource screenShakeImpulseSource;
-        public GameObject wormSegmentPrefab;
-        public Transform wormHead;
-        public Transform wormVisualHead;
-        [System.NonSerialized] public List<Transform> wormBodySegments = new();
-        public List<GameObject> attachedWormParts;
-        public List<GameObject> wormPartsInInventory;
-
-        public PlayerSpawning playerSpawning;
-        public WormForwardMovement wormForwardMovement;
-        
-        public GameObject wormHeadCopy;
-        
-        public WormJump wormJump;
-        public WormHeadBut wormHeadBut;
-    
-        public readonly int WormSegmentCount = GameParameters.WormSegmentCount;
-        public readonly float MaxPartDistance = GameParameters.SegmentMaxPartDistance;
-
-        public string playerTeam;
-        
-        public Material DeadBodyPartMaterial;
-        private float statTimer; private int statFrames, statTicks, statMaxTicks;
-        public bool isPlayerActive = false;
-        
-        public PredictedStateMachine stateMachine;
-        [SerializeField] public PlayerNotBuiltState playerNotBuiltState;
-        [SerializeField] public PlayerInLobbyState playerInLobbyState;
-        [SerializeField] public PlayerStaticState playerStaticState;
-        [SerializeField] public PlayerAliveInGameState playerAliveInGameState;
-        [SerializeField] public PlayerDeadInGameState playerDeadInGameState;
-        [SerializeField] public EmptyState emptyState;
-        
-        #endregion
-        
         #region Events
         
         public event Action<HitInfo> OnTakeDamage;
@@ -116,7 +45,65 @@ namespace Player
         
         #endregion
         
+        #region Public Properties
+        [Header("Public Properties")]
+        public bool IsWormGrounded { get; set; }
+        public bool IsWormGroundedBySegments { get; set; }
+        public float MaxVelocity { get; set; }
+        
+        public bool IsInvincible { get; set; }
+        
+        #endregion
+        
+        #region public variables
+        
+        public string playerName = "";
+
+        public PlayerID playerID;
+        public PlayerRegister.PlayerData RegisterData => PlayerRegister.Players[playerID];
+        
+        public readonly List<CreaturePart> SegmentParts = new();
+        public List<Transform> wormBodySegments = new();
+        public List<GameObject> attachedWormParts;
+        public List<GameObject> wormPartsInInventory;
+
+        public GameObject headPrefab;
+        
+        public Vector3 spawnPosition;
+        public Quaternion spawnRotation;
+
+        public GameObject thirdPersonCamera;
+        public GameObject wormSegmentPrefab;
+        public Transform wormHead;
+        public Transform wormVisualHead;
+
+        public WormConstructor wormConstructor;
+        public PlayerSpawning playerSpawning;
+        public WormForwardMovement wormForwardMovement;
+        public WormJump wormJump;
+        public WormHeadBut wormHeadBut;
+        
+        public GameObject wormHeadCopy;
+        
+        public float maxPlayerHealth = GameParameters.DefaultPlayerHealth;
+        public readonly int WormSegmentCount = GameParameters.WormSegmentCount;
+        public readonly float MaxPartDistance = GameParameters.SegmentMaxPartDistance;
+        
+        public Material deadBodyPartMaterial;
+        
+        public PredictedStateMachine stateMachine;
+        [SerializeField] public PlayerNotBuiltState playerNotBuiltState;
+        [SerializeField] public PlayerInLobbyState playerInLobbyState;
+        [SerializeField] public PlayerStaticState playerStaticState;
+        [SerializeField] public PlayerAliveInGameState playerAliveInGameState;
+        [SerializeField] public PlayerDeadInGameState playerDeadInGameState;
+        [SerializeField] public EmptyState emptyState;
+        
+        #endregion
+        
         #region private variables
+        
+        private Transform headGraphics;
         
         #endregion
     
@@ -128,12 +115,17 @@ namespace Player
             playerSpawning = GetComponent<PlayerSpawning>();
             SwitchToState(playerNotBuiltState);
 
-            playerID = owner.Value;
-            
+            if (owner != null) playerID = owner.Value;
+
             if (isServer && PlayerRegister.Players != null && !PlayerRegister.Players.ContainsKey(playerID))
                 PlayerRegister.RegisterClient(playerID, true, true);
 
             playerSpawning.InitialSpawn();
+        }
+        
+        private void LateUpdate()
+        {
+            if (stateMachine.currentStateNode is PlayerAliveInGameState && thirdPersonCamera != null) RotateVisualHead();
         }
         
         #endregion
@@ -141,28 +133,16 @@ namespace Player
         #region Purrdiction
         public struct State : IPredictedData<State>
         {
-            public float health;
+            public float Health;
             public void Dispose() { }
         }
         
         protected override State GetInitialState() => new State
         {
-            health = GameParameters.DefaultPlayerHealth
+            Health = GameParameters.DefaultPlayerHealth
         };
-
-        public struct Input : IPredictedData
-        { 
-            public Vector3 respawnPosition;
-            public Quaternion respawnRotation;
-            public void Dispose() {}
-        }
         
-        protected override void Simulate(Input input, ref State state, float delta)
-        {
-            SimulateInternal(input, ref state, delta);
-        }
-
-        protected void SimulateInternal(Input input, ref State state, float delta)
+        protected override void Simulate(ref State state, float delta)
         {
             if (SceneManager.GetActiveScene().name == "GameLobbyScene")
             {
@@ -174,7 +154,7 @@ namespace Player
             }
             else if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
             {
-                if (currentState.health <= 0 && !IsInvincible)
+                if (currentState.Health <= 0 && !IsInvincible)
                 {
                     SwitchToState(playerDeadInGameState);
                 }
@@ -187,27 +167,17 @@ namespace Player
             {
                 SwitchToState(emptyState);
             }
-            
-            if (!isPlayerActive) return;
         }
+        
+        #endregion
+
+        #region Public Methods
         
         public void SwitchToState(IPredictedStateNodeBase node)
         {
-            var currentState = stateMachine.currentStateNode;
-            if (currentState == null || currentState is PlayerNotBuiltState) return;
-            if (currentState != node) stateMachine.SetState(node);
-        }
-        
-        private void LateUpdate()
-        {
-            if (isPlayerActive && thirdPersonCamera != null) RotateVisualHead();
-        }
-        
-        private void OnDrawGizmos()
-        {
-            if (wormHead == null) return;
-            Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(wormHead.position, 0.45f);
+            var currentStateNode = stateMachine.currentStateNode;
+            if (currentStateNode == null || currentStateNode is PlayerNotBuiltState) return;
+            if (currentStateNode != node) stateMachine.SetState(node);
         }
         
         public void RequestRespawn(Vector3 position, Quaternion rotation)
@@ -217,26 +187,12 @@ namespace Player
             playerAliveInGameState.SpawnWorm(spawnPosition, spawnRotation);
         }
         
-        #endregion
-
-        #region Public Methods
-        
-        public void ActivatePlayer() => isPlayerActive = true;
-        public void DeactivatePlayer() => isPlayerActive = false;
-        
         public void SetPlayerNameFromLobby(string username, PlayerID playerID)
         {
             if (playerID == owner)
             {
                 playerName = username;
             }
-        }
-
-        public void ApplyHeadbuttScreenShake(Vector3 velocity)
-        {
-            velocity *= GameParameters.HeadButtScreenShakeMultiplier;
-            velocity = velocity.normalized * Mathf.Min(velocity.magnitude, GameParameters.MaxHeadbuttScreenShake);
-            screenShakeImpulseSource.GenerateImpulseWithVelocity(velocity);
         }
         
         public void ResetPlayer()
@@ -253,14 +209,12 @@ namespace Player
             }
             
             wormPartsInInventory.Clear();
-            
-            DeactivatePlayer();
         }
 
         public void SetColor(Material bodyMaterial, Material headMaterial, Material deadMaterial)
         {
             wormHead.GetComponent<WormHead>().SetMaterial(headMaterial);
-            DeadBodyPartMaterial = deadMaterial;
+            deadBodyPartMaterial = deadMaterial;
 
             foreach (GameObject wormSegment in wormPartsInInventory)
             {
@@ -274,13 +228,6 @@ namespace Player
         {
             OnTakeDamage?.Invoke(hitInfo);
         }
-
-        public void SetPlayerTeam(string team)
-        {
-            Debug.Log("setPlayerTeamCalled with team " + team);
-            playerTeam = team;
-            OnPlayerTeamChanged?.Invoke(team);
-        }
         
         #endregion
         
@@ -290,29 +237,18 @@ namespace Player
         {
             if (IsInvincible) return; 
             
-            currentState.health -= hitInfo.damage;
+            currentState.Health -= hitInfo.Damage;
             
             // Only invoke damage screenShake locally
-            screenShakeImpulseSource.GenerateImpulseWithVelocity(Vector3.down * GameParameters.TakeDamageScreenShakeIntensity);
+            //screenShakeImpulseSource.GenerateImpulseWithVelocity(Vector3.down * GameParameters.TakeDamageScreenShakeIntensity);
             RaiseTakeDamage(hitInfo);
-        }
-        
-        public bool SanitizeWorm()
-        {
-            int removed = wormBodySegments.RemoveAll(s => s == null);
-            if (removed > 0)
-            {
-                Debug.LogWarning($"[Worm] removed {removed} dead segment refs, forcing rewire");
-                return false;
-            }
-            return wormBodySegments.Count == WormSegmentCount;
         }
         
         public void SetWormGrounding()
         {
             IsWormGrounded = false;
             
-            foreach (var segment in segmentParts)
+            foreach (var segment in SegmentParts)
             {
                 if (segment.IsGrounded)
                 {

@@ -6,11 +6,13 @@ namespace Player
 {
     public class PlayerCamera : MonoBehaviour
     {
-        [Header("FOV Settings")]
+        #region FOV settings
         public float baseFov = 60f;
         public float maxFov = 90f;
         public float maxSpeed = 15f;
         public float fovSmoothTime = 0.3f;
+        
+        #endregion
         
         private float fovVelocity;
         private CinemachineOrbitalFollow orbitalFollow;
@@ -67,8 +69,7 @@ namespace Player
 
             float final = headYaw + clampedAngle;
             orbitalFollow.HorizontalAxis.Value = final;
-
-            //TODO: update using new methods in multiplayer
+            
             if (LocalPlayer.Instance.stateMachine.currentStateNode is PlayerAliveInGameState)
             {
                 float playerSpeed = LocalPlayer.Instance.wormHead.GetComponent<Rigidbody>().linearVelocity.magnitude;

@@ -66,21 +66,11 @@ namespace GameLoop
         public void LoadLeaderboardScene()
         {
             LoadNetworkedScene("LeaderboardScene");
-            
-            foreach (Player.Player player in GameLoop.instance.players)
-            {
-                player.DeactivatePlayer();
-            }
         }
     
         public void LoadGameEndScene()
         {
             LoadNetworkedScene("GameEndScene");
-            
-            foreach (Player.Player player in GameLoop.instance.players)
-            {
-                player.DeactivatePlayer();
-            }
         }
         
         private void LoadNetworkedScene(string sceneName)
