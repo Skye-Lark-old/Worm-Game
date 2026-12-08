@@ -7,7 +7,6 @@ using PurrNet.Prediction.StateMachine;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.XR;
 
 namespace Player.PlayerStates
 {
@@ -63,15 +62,9 @@ namespace Player.PlayerStates
                 return;
             }
             
-            if (!player.canDie)
-            {
-                return;
-            }
-            player.deathRequested = true;
-            
             //OnWormDeath?.Invoke();
             
-            if (isOwner) player.currentPlayerHealth = 0;
+            if (isOwner) player.currentState.health = 0;
 
             player.thirdPersonCamera.GetComponent<CinemachineBrain>().enabled = false;
 
@@ -83,10 +76,6 @@ namespace Player.PlayerStates
             {
                 player.playerSpawning.deathScreenUI = FindFirstObjectByType<DeathScreenUI>();
             }
-
-            player.IsInvincible = true;
-            
-            player.wantsDie = true;
             
             player.playerSpawning.TryToRespawn();
         }

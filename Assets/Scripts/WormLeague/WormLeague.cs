@@ -259,20 +259,6 @@ namespace WormLeague
             1, 1, 2, 2,
             2, 2, 1, 1
         };
-        private void RigPlayerTeams()
-        {
-            
-            foreach (PlayerID player in  PlayerRegister.Players.Keys)
-            {
-                PlayerRegister.PlayerData playerData = PlayerRegister.Players[player];
-                playerData.team = (PlayerRegister.Team)riggedList[pointer++];
-                if(playerData.team == PlayerRegister.Team.Red)teamRed.Add(playerData.playerID);
-                if(playerData.team == PlayerRegister.Team.Blue)teamBlue.Add(playerData.playerID);
-                
-                if (pointer >= riggedList.Length) pointer = 0;
-                Network.instance.manager.SendToServer<PlayerRegister.PlayerData>(playerData);
-            }
-        }
         
         private void OnSpawnPointRequest(PlayerID sender, SpawnPointRequest req, bool asServer)
         {
@@ -292,9 +278,7 @@ namespace WormLeague
     
         private void AssignPlayerTeams()
         {
-            if(!isServer||!isHost)return;
-            RigPlayerTeams();
-            return;
+            if(!isServer||!isHost) return;
             
             List<Player.Player> playerObjects = new List<Player.Player>(FindObjectsByType<Player.Player>(FindObjectsSortMode.None));
 

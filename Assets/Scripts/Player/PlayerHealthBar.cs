@@ -11,7 +11,7 @@ namespace Player
         void Start()
         {
             slider.maxValue = player.maxPlayerHealth;
-            slider.value = player.currentPlayerHealth;
+            slider.value = player.currentState.health;
             player = LocalPlayer.Instance;
             LocalPlayer.OnLocalPlayerReady += OnLocalPlayerReady;
         }
@@ -20,7 +20,7 @@ namespace Player
         {
             if (player != null)
             {
-                slider.value = player.currentPlayerHealth;
+                slider.value = player.currentState.health;
             }
         }
 

@@ -66,7 +66,7 @@ namespace Player
     
         public void MakeWormKinematic()
         {
-            Debug.Log($"MakeWormKinematic on {player.PlayerName} | segments: {player.wormBodySegments.Count}", this);
+            Debug.Log($"MakeWormKinematic on {player.playerName} | segments: {player.wormBodySegments.Count}", this);
             SetSegmentPhysics(player.wormHead, isKinematic: true, useGravity: false);
             foreach (Transform segment in player.wormBodySegments)
             {
@@ -82,7 +82,7 @@ namespace Player
 
         public void MakeWormUnkinematic()
         {
-            Debug.Log($"MakeWormUnkinematic on {player.PlayerName} | segments: {player.wormBodySegments.Count}", this);
+            Debug.Log($"MakeWormUnkinematic on {player.playerName} | segments: {player.wormBodySegments.Count}", this);
             PredictedRigidbody headRb = player.wormHead.GetComponent<PredictedRigidbody>();
             if (headRb != null)
             {

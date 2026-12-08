@@ -115,7 +115,7 @@ namespace GameLobby
             PlayerRegister.PlayerData name;
             if (PlayerRegister.Players.ContainsKey(Network.instance.manager.localPlayer)) name = PlayerRegister.Players[Network.instance.manager.localPlayer];
             else name = new PlayerRegister.PlayerData();
-            name.name = Player.LocalPlayer.Instance.PlayerName;
+            name.name = Player.LocalPlayer.Instance.playerName;
             name.playerID = Network.instance.manager.localPlayer;
             if (Network.instance != null)
             {

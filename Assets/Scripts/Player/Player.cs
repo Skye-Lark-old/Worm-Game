@@ -10,6 +10,7 @@ using PurrNet.Prediction.StateMachine;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 
 namespace Player
 {
@@ -21,146 +22,28 @@ namespace Player
 
     public class Player : PredictedIdentity<Player.Input, Player.State>
     {
-        #region Purrdiction
-        public struct State : IPredictedData<State>
-        {
-            public float health;
-            public void Dispose() { }
-        }
-        
-        protected override State GetInitialState() => new State
-        {
-            health = GameParameters.DefaultPlayerHealth
-        };
-
-        public struct Input : IPredictedData
-        { 
-            public bool die, respawn;
-            public Vector3 respawnPosition;
-            public Quaternion respawnRotation;
-            public float health;
-            public void Dispose() {}
-        }
-        
-        protected override void Simulate(Input input, ref State state, float delta)
-        {
-            state.health = Mathf.Clamp(input.health, 0f, maxPlayerHealth);
-
-            SimulateInternal(input, ref state, delta);
-        }
-
-        protected void SimulateInternal(Input input, ref State state, float delta)
-        {
-            if (input.respawn)
-            {
-                playerSpawning.TeleportWorm(input.respawnPosition, input.respawnRotation);
-                GetComponent<WormPhysics>().ToggleWormCollisions(true);
-                GetComponent<WormPhysics>().ToggleWormKinematics(false);
-            }
-
-            if (SceneManager.GetActiveScene().name == "GameLobbyScene")
-            {
-                SwitchToState(playerInLobbyState);
-            }
-            else if ((SceneManager.GetActiveScene().name == "PartSelectionScene") || (SceneManager.GetActiveScene().name == "CreatureBuildingScene" || (SceneManager.GetActiveScene().name == "GameEndScene")))
-            {
-                SwitchToState(playerStaticState);
-            }
-            else if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
-            {
-                if (currentPlayerHealth <= 0)
-                {
-                    SwitchToState(playerDeadInGameState);
-                }
-                else
-                {
-                    SwitchToState(playerAliveInGameState);
-                }
-            }
-            else
-            {
-                SwitchToState(emptyState);
-            }
-            
-            if (!isPlayerActive) return;
-            
-            inSimulate = true;
-            
-            inSimulate = false;
-        }
-        
-        public void SwitchToState(IPredictedStateNodeBase node)
-        {
-            var currentState = stateMachine.currentStateNode;
-            if (currentState == null || currentState is PlayerNotBuiltState) return;
-            if (currentState != node) stateMachine.SetState(node);
-        }
-        
-        protected override void UpdateInput(ref Input input)
-        {
-            input.health = currentPlayerHealth;
-            
-            input.die |= wantsDie;  wantsDie = false;
-            if (wantsRespawn)
-            {
-                input.respawn = true;
-                input.respawnPosition = respawnPos;
-                input.respawnRotation = respawnRot;
-                wantsRespawn = false;
-            }
-        }
-        
-        protected override void UpdateView(State viewState, State? verified)
-        {
-            if (!isOwner) currentPlayerHealth = viewState.health;
-            
-            // { OnWormDeath?.Invoke(); HandleDeathObservers(); }
-            // playerSpawning.HandleRespawnVisuals();
-        }
-        
-        private void LateUpdate()
-        {
-            if (isPlayerActive && thirdPersonCamera != null) RotateVisualHead();
-        }
-        
-        private void OnDrawGizmos()
-        {
-            if (wormHead == null) return;
-            Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(wormHead.position, 0.45f);
-        }
-        
-        public void RequestRespawn(Vector3 position, Quaternion rotation)
-        {
-            wantsRespawn = true; respawnPos = position; respawnRot = rotation; deathRequested = false;
-        }
-        
-        #endregion
-        
         #region Public Properties
         [Header("Public Properties")]
-
-        public string PlayerName = "";
-
-        public PlayerID playerID;
-        
         public bool IsWormGrounded { get; set; }
         public bool IsWormGroundedBySegments { get; set; }
         public float MaxVelocity { get; set; }
         
-        public readonly List<CreaturePart> segmentParts = new();
-        
         public bool IsInvincible { get; set; }
+        
+        #endregion
+        
+        #region public variables
+        
+        public string playerName = "";
 
-        public bool canDie = false;
+        public PlayerID playerID;
+        
+        public readonly List<CreaturePart> segmentParts = new();
 
         public GameObject headPrefab;
         
-        public bool inSimulate;
-        
-        public bool wantsDie, wantsRespawn, deathRequested, viewWasDead;
-        private Vector3 respawnPos;
-        private Quaternion respawnRot;
+        public Vector3 spawnPosition;
+        public Quaternion spawnRotation;
         
         public float attackTimer;
         
@@ -169,14 +52,10 @@ namespace Player
         private Transform headGraphics;
         private int rollbackCount;
         
-        #endregion
-        
-        #region public variables
         public PlayerRegister.PlayerData RegisterData => PlayerRegister.Players[playerID];
         
         public int playerScore = 1;
         public float maxPlayerHealth = GameParameters.DefaultPlayerHealth;
-        public float currentPlayerHealth = GameParameters.DefaultPlayerHealth;
 
         public GameObject thirdPersonCamera;
         public CinemachineImpulseSource screenShakeImpulseSource;
@@ -258,6 +137,87 @@ namespace Player
         }
         
         #endregion
+        
+        #region Purrdiction
+        public struct State : IPredictedData<State>
+        {
+            public float health;
+            public void Dispose() { }
+        }
+        
+        protected override State GetInitialState() => new State
+        {
+            health = GameParameters.DefaultPlayerHealth
+        };
+
+        public struct Input : IPredictedData
+        { 
+            public Vector3 respawnPosition;
+            public Quaternion respawnRotation;
+            public void Dispose() {}
+        }
+        
+        protected override void Simulate(Input input, ref State state, float delta)
+        {
+            SimulateInternal(input, ref state, delta);
+        }
+
+        protected void SimulateInternal(Input input, ref State state, float delta)
+        {
+            if (SceneManager.GetActiveScene().name == "GameLobbyScene")
+            {
+                SwitchToState(playerInLobbyState);
+            }
+            else if ((SceneManager.GetActiveScene().name == "PartSelectionScene") || (SceneManager.GetActiveScene().name == "CreatureBuildingScene" || (SceneManager.GetActiveScene().name == "GameEndScene")))
+            {
+                SwitchToState(playerStaticState);
+            }
+            else if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
+            {
+                if (currentState.health <= 0 && !IsInvincible)
+                {
+                    SwitchToState(playerDeadInGameState);
+                }
+                else
+                {
+                    SwitchToState(playerAliveInGameState);
+                }
+            }
+            else
+            {
+                SwitchToState(emptyState);
+            }
+            
+            if (!isPlayerActive) return;
+        }
+        
+        public void SwitchToState(IPredictedStateNodeBase node)
+        {
+            var currentState = stateMachine.currentStateNode;
+            if (currentState == null || currentState is PlayerNotBuiltState) return;
+            if (currentState != node) stateMachine.SetState(node);
+        }
+        
+        private void LateUpdate()
+        {
+            if (isPlayerActive && thirdPersonCamera != null) RotateVisualHead();
+        }
+        
+        private void OnDrawGizmos()
+        {
+            if (wormHead == null) return;
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(wormHead.position, 0.45f);
+        }
+        
+        public void RequestRespawn(Vector3 position, Quaternion rotation)
+        {
+            spawnPosition = position;
+            spawnRotation = rotation;
+            playerAliveInGameState.SpawnWorm(spawnPosition, spawnRotation);
+        }
+        
+        #endregion
 
         #region Public Methods
         
@@ -268,7 +228,7 @@ namespace Player
         {
             if (playerID == owner)
             {
-                PlayerName = username;
+                playerName = username;
             }
         }
 
@@ -328,7 +288,9 @@ namespace Player
 
         public void TakeDamage(HitInfo hitInfo)
         {
-            currentPlayerHealth -= hitInfo.damage;
+            if (IsInvincible) return; 
+            
+            currentState.health -= hitInfo.damage;
             
             // Only invoke damage screenShake locally
             screenShakeImpulseSource.GenerateImpulseWithVelocity(Vector3.down * GameParameters.TakeDamageScreenShakeIntensity);

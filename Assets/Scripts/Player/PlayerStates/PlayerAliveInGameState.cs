@@ -35,10 +35,11 @@ namespace Player.PlayerStates
         
         public struct Input : IPredictedData
         {
-            public bool moveForward, jump, attack;
-            public Vector3 lookForward;
-            public float health;
-            
+            public bool moveForward;
+            public bool jump;
+            public bool attack;
+            public Vector3 LookForward;
+            public float Health;
             public void Dispose() {}
         }
         
@@ -57,7 +58,7 @@ namespace Player.PlayerStates
 
         public override void Enter()
         {
-            EnableParts();
+            SpawnWorm(player.spawnPosition, player.spawnRotation);
             currentState.WormMovementState = WormMovementState.Idle;
             currentState.AttackTimer = 0f;
         }
@@ -67,9 +68,9 @@ namespace Player.PlayerStates
             input.moveForward = wantsMove;
             input.jump   |= wantsJump;    wantsJump = false;
             input.attack |= wantsAttack;  wantsAttack = false;
-            input.health = currentPlayerHealth;
+            input.Health = currentPlayerHealth;
             
-            if (player.thirdPersonCamera != null) input.lookForward = player.thirdPersonCamera.transform.forward;
+            if (player.thirdPersonCamera != null) input.LookForward = player.thirdPersonCamera.transform.forward;
         }
         
         protected override void Simulate(Input input, ref State state, float delta) { } //required by input
@@ -77,14 +78,14 @@ namespace Player.PlayerStates
         protected override void StateSimulate(in Input input, ref State state, float delta)
         {
             currentPlayerHealth += GameParameters.PlayerHealthRegen;
+            currentPlayerHealth = Mathf.Clamp(input.Health, 0f, player.maxPlayerHealth);
 
             wormMovementState = state.WormMovementState;
             player.attackTimer = state.AttackTimer;
-            player.inSimulate = true;
 
             wormForwardMovement.TickDelta = delta;
             wormForwardMovement.movementPhase = state.MovementPhase;
-            wormForwardMovement.lookDirection = input.lookForward;
+            wormForwardMovement.lookDirection = input.LookForward;
             
             player.SetWormGrounding();
 
@@ -121,7 +122,6 @@ namespace Player.PlayerStates
             state.MovementPhase = wormForwardMovement.movementPhase;
             state.WormMovementState = wormMovementState;
             state.AttackTimer = player.attackTimer;
-            player.inSimulate = false;
             base.StateSimulate(input, ref state, delta);
         }
         
@@ -132,12 +132,6 @@ namespace Player.PlayerStates
         
         public void Attack()
         {
-            if (!player.inSimulate)
-            {
-                wantsAttack = true;
-                return;
-            }
-
             if (!player.IsWormGrounded || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown) return;
 
             wormMovementState = WormMovementState.Attacking;
@@ -147,8 +141,6 @@ namespace Player.PlayerStates
         
         public void Jump()
         {
-            if (!player.inSimulate) { wantsJump = true;  return; }
-            
             if (!player.IsWormGrounded || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown) return;
             
             player.wormJump.Jump();
@@ -163,8 +155,6 @@ namespace Player.PlayerStates
         
         public void StartWormMoving()
         {
-            if (!player.inSimulate) { wantsMove = true;  return; }
-            
             wormMovementState = WormMovementState.Moving;
 
             //player.OnWormMoveForwardStart?.Invoke();
@@ -172,12 +162,6 @@ namespace Player.PlayerStates
         
         public void StopWormMoving()
         {
-            if (!player.inSimulate)
-            {
-                wantsMove = false;
-                return;
-            }
-            
             wormMovementState = WormMovementState.Idle;
 
             //OnWormMoveForwardEnd?.Invoke();
@@ -186,8 +170,6 @@ namespace Player.PlayerStates
         public void MoveForward()
         {
             if (!player.isPlayerActive || wormMovementState == WormMovementState.Jumping || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown) return;
-            
-            if (!player.inSimulate) { wantsMove = true;  return; }
             
             wormForwardMovement.MoveHead();
             wormForwardMovement.MoveWormBody();
@@ -280,6 +262,14 @@ namespace Player.PlayerStates
                     player.playerDeadInGameState.OnPlayerDeath();
                 }
             } 
+        }
+
+        public void SpawnWorm(Vector3 respawnPosition, Quaternion respawnRotation)
+        {
+            player.playerSpawning.TeleportWorm(respawnPosition, respawnRotation);
+            EnableParts();
+            GetComponent<WormPhysics>().ToggleWormCollisions(true);
+            GetComponent<WormPhysics>().ToggleWormKinematics(false);
         }
 
         private void EnableParts()

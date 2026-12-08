@@ -42,7 +42,7 @@ namespace Player
 
         private void UpdateBrokenTexture()
         {
-            float healthPercentage = Mathf.Clamp01(player.currentPlayerHealth / player.maxPlayerHealth);
+            float healthPercentage = Mathf.Clamp01(player.currentState.health / player.maxPlayerHealth);
 
             Material brokenTexture = wormRenderer.wormMeshObject.GetComponent<MeshRenderer>().materials[1];
             Color brokenColor = brokenTexture.color;
@@ -116,7 +116,7 @@ namespace Player
         {
             yield return new WaitUntil(() => usernameText != null);
             usernameText.enabled = true;
-            usernameText.text = "<mark=#000000aa>" + GetComponent<Player>().PlayerName + "</mark>";
+            usernameText.text = "<mark=#000000aa>" + GetComponent<Player>().playerName + "</mark>";
         }
 
         private void UsernameFaceCamera()
