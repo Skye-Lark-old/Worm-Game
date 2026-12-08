@@ -1,12 +1,8 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
-using CreatureBuilder;
 using CreatureParts;
 using GameLoop;
 using multiplayer;
-using PurrNet;
-using PurrNet.Prediction;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -116,12 +112,6 @@ namespace Player
 
         public void SetSpawnPoint(GameObject inputSpawnpoint)
             => SetSpawnPoint(inputSpawnpoint.transform.position, inputSpawnpoint.transform.rotation);
-        
-        // [ServerRpc]
-        // public void SetKinematicStateServer(bool isKinematic, Player playerToUpdate)
-        // {
-        //     SetKinematicStateObserver(isKinematic, playerToUpdate);
-        // }
 
         private void SetWormInGameSceneAsOwner()
         {
@@ -162,16 +152,6 @@ namespace Player
                 DisableWormVisually();
             }
             yield return null;
-        }
-        
-        public void OnWormRewired()
-        {
-            bool kinematic = player.isOwner && SceneManager.GetActiveScene().name == "CreatureBuilderScene";
-            var wp = GetComponent<WormPhysics>();
-            wp.ToggleWormCollisions(true);
-            wp.ToggleWormKinematics(kinematic);
-            if (!player.isOwner)
-                EnableWormVisually();
         }
         
         public void DisableWormVisually()
@@ -287,51 +267,10 @@ namespace Player
         #endregion
         
         #region Initial Spawning
-        
-        public void InitialSpawn()
+        public void SpawnPlayerInLobbyScene()
         {
             if (player == null) player = GetComponent<Player>();
-            isRegistered = true;
-            Debug.Log($"Player spawned | owner: {player.owner} | isOwner: {player.isOwner} | localPlayer: {player.predictionManager.localPlayer}");
-
-            // every peer, owner or not
-            player.IsWormGrounded = false;
-            player.MaxVelocity = GameParameters.WormMaxVelocity;
-
-            player.wormForwardMovement = GetComponent<WormForwardMovement>();
-            player.wormJump = GetComponent<WormJump>();
-            player.wormHeadBut = GetComponent<WormHeadBut>();
-
-            if (player.owner == player.predictionManager.localPlayer)
-                LocalPlayer.Register(player);
             
-        }
-        
-        void OnDisable() => Debug.Log($"[Spawn] PlayerSpawning disabled, activeSelf={gameObject.activeSelf}", this);
-        
-        public void OnWormWired()
-        {
-            Debug.Log($"[Spawn] OnWormWired scene={SceneManager.GetActiveScene().name} owner={player.owner}");
-            string scene = SceneManager.GetActiveScene().name;
-
-            if (scene == "GameLobbyScene")
-            {
-                SpawnPlayerInLobbyScene();     // sets its own kinematics
-                return;
-            }
-
-            // hold the owner still until the spawn sequence positions it
-            if (player.owner == player.predictionManager.localPlayer)
-                GetComponent<WormPhysics>().ToggleWormKinematics(true);
-
-            if (GameSceneList.IsSceneAGameScene(scene))
-                SetWormInGameScene();
-            else if (scene == "CreatureBuilderScene" && gameObject.activeSelf)
-                StartCoroutine(SetWormInCreatureBuilderScene());
-        }
-
-        private void SpawnPlayerInLobbyScene()
-        {
             lobbySetupPending = false;
             
             if (player.isOwner)
@@ -382,17 +321,10 @@ namespace Player
 
         private IEnumerator RespawnPlayer()
         {
-            // if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
-            // {
-            //     OnWormRespawn?.Invoke();
-            // }
-
             if (player == LocalPlayer.Instance)
             {
                 yield return StartCoroutine(RespawnPlayerAsOwner());
             }
-
-            //RespawnPlayerAsNonOwner();
         }
         
         private IEnumerator RespawnPlayerAsOwner()
@@ -408,16 +340,8 @@ namespace Player
             }
             
             player.currentState.Health = player.maxPlayerHealth;
-            player.RequestRespawn(spawnPoint, spawnRotation);
+            player.SetSpawnPoint(spawnPoint, spawnRotation);
             yield return null;
-        }
-
-        public void RespawnPlayerAsNonOwner()
-        {
-            EnableWormVisually();
-            Debug.Log("Respawning player as Nonowner" + player.playerName);
-            
-            StartCoroutine(GetComponent<PlayerPartAttachment>().ReactivateAttachedParts());
         }
         
         private IEnumerator SpawnAtSpawnPoint()
@@ -451,7 +375,7 @@ namespace Player
             yield return new WaitForFixedUpdate();
             Debug.Log("[Spawn] after fixed update");
 
-            player.RequestRespawn(spawnPoint, spawnRotation);
+            player.SetSpawnPoint(spawnPoint, spawnRotation);
             
             // let the tick apply it before releasing the worm
             float t = 0f;
@@ -466,12 +390,6 @@ namespace Player
             GetComponent<WormPhysics>().ToggleWormKinematics(false);
             spawnSequenceDone = true;
             spawnPointSet = false;
-        }
-        
-        public void OnWormReleased()
-        {
-            if (!GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name)) { releasePending = true; return; }
-            ApplyRelease();
         }
 
         private void ApplyRelease()
@@ -497,19 +415,6 @@ namespace Player
             SetWormSpawnRotation(rotation);
             SetWormSpawnPosition(position);
         }
-
-        public void HandleRespawnVisuals()
-        {
-            OnWormRespawn?.Invoke();
-            RespawnPlayerAsNonOwner();
-        }
-        
-        private IEnumerator AssignLocalCamera()
-        {
-            while (Camera.main == null) yield return null;
-            player.thirdPersonCamera = Camera.main.gameObject;
-        }
-
         #endregion
     }
 }

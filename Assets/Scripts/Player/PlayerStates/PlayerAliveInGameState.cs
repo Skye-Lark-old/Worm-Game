@@ -22,9 +22,10 @@ namespace Player.PlayerStates
         
         public event Action OnWormHeadbutLaunch;
         
-        public bool wantsMove = false;
-        public bool wantsJump = false;
-        public bool wantsAttack = false;
+        public bool movePressed = false;
+        public bool jumpPressed = false;
+        public bool attackPressed = false;
+        
         public float currentPlayerHealth;
         
         public WormMovementState wormMovementState = WormMovementState.Idle;
@@ -69,9 +70,9 @@ namespace Player.PlayerStates
 
         protected override void UpdateInput(ref Input input)
         {
-            input.moveForward = wantsMove;
-            input.jump   |= wantsJump;    wantsJump = false;
-            input.attack |= wantsAttack;  wantsAttack = false;
+            input.moveForward = movePressed;
+            input.jump   |= jumpPressed;    jumpPressed = false;
+            input.attack |= attackPressed;  attackPressed = false;
             input.Health = currentPlayerHealth;
             
             if (player.thirdPersonCamera != null) input.LookForward = player.thirdPersonCamera.transform.forward;
@@ -87,15 +88,9 @@ namespace Player.PlayerStates
             wormMovementState = state.WormMovementState;
 
             wormForwardMovement.TickDelta = delta;
-            wormForwardMovement.movementPhase = state.MovementPhase;
             wormForwardMovement.lookDirection = input.LookForward;
             
             player.SetWormGrounding();
-
-            if (wormMovementState == WormMovementState.Moving && !input.moveForward)
-            {
-                StopWormMoving(); 
-            }
             
             if (wormMovementState == WormMovementState.Attacking)
             {
@@ -118,12 +113,12 @@ namespace Player.PlayerStates
             
             if (input.attack) TryAttack(ref state);
             if (input.jump) Jump();
-            if (input.moveForward && wormMovementState == WormMovementState.Idle) StartWormMoving();
-            else if (!input.moveForward && wormMovementState == WormMovementState.Moving) StopWormMoving();
-            if (input.moveForward) MoveForward();
-
-            state.MovementPhase = wormForwardMovement.movementPhase;
+            
+            float phaseIn = state.MovementPhase;
+            Debug.Log($"[Phase] in={phaseIn:F3} out={wormForwardMovement.movementPhase:F3} move={input.moveForward} player={player.owner}");
+            
             state.WormMovementState = wormMovementState;
+            if (wormMovementState == WormMovementState.Moving) MoveForward();
             base.StateSimulate(input, ref state, delta);
         }
         
@@ -132,7 +127,7 @@ namespace Player.PlayerStates
             
         }
         
-        public void Attack() => wantsAttack = true;
+        public void Attack() => attackPressed = true;
         
         public void TryAttack(ref State state)
         {
@@ -161,15 +156,20 @@ namespace Player.PlayerStates
         
         public void StartWormMoving()
         {
-            wormMovementState = WormMovementState.Moving;
+            if (currentState.WormMovementState == WormMovementState.Idle)
+            {
+                wormMovementState = WormMovementState.Moving;
+            }
 
             //player.OnWormMoveForwardStart?.Invoke();
         }
         
         public void StopWormMoving()
         {
-            wormMovementState = WormMovementState.Idle;
-
+            if (currentState.WormMovementState == WormMovementState.Moving)
+            {
+                wormMovementState = WormMovementState.Idle;
+            }
             //OnWormMoveForwardEnd?.Invoke();
         }
         

@@ -16,7 +16,6 @@ namespace Player.PlayerStates
         public struct State : IPredictedData<State>
         {
             public DisposableList<PredictedObjectID> SegmentIds;
-            public bool IsWormReady;
             public bool IsWormCreated;
 
             public void Dispose()
@@ -28,7 +27,6 @@ namespace Player.PlayerStates
         public override void Enter()
         {
             player = GetComponentInParent<Player>();
-            currentState.IsWormReady = false;
         }
         
         protected override State GetInitialState() => new State
@@ -45,7 +43,6 @@ namespace Player.PlayerStates
             if (player.wormConstructor.TryWireWorm(state.SegmentIds)) //wiring needs to also happen on the clients version of this worm
             {
                 player.wormHeadBut.CacheParts();
-                player.playerSpawning.OnWormWired();
                 isWiredLocally = true;
             }
         }

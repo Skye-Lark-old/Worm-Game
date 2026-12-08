@@ -113,14 +113,22 @@ namespace Player
         {
             wormConstructor = GetComponent<WormConstructor>();
             playerSpawning = GetComponent<PlayerSpawning>();
+            wormForwardMovement = GetComponent<WormForwardMovement>();
+            wormJump = GetComponent<WormJump>();
+            wormHeadBut = GetComponent<WormHeadBut>();
+            
             SwitchToState(playerNotBuiltState);
 
             if (owner != null) playerID = owner.Value;
 
             if (isServer && PlayerRegister.Players != null && !PlayerRegister.Players.ContainsKey(playerID))
                 PlayerRegister.RegisterClient(playerID, true, true);
+            
+            IsWormGrounded = false;
+            MaxVelocity = GameParameters.WormMaxVelocity;
 
-            playerSpawning.InitialSpawn();
+            if (owner == predictionManager.localPlayer)
+                LocalPlayer.Register(this);
         }
         
         private void LateUpdate()
@@ -180,7 +188,7 @@ namespace Player
             if (currentStateNode != node) stateMachine.SetState(node);
         }
         
-        public void RequestRespawn(Vector3 position, Quaternion rotation)
+        public void SetSpawnPoint(Vector3 position, Quaternion rotation)
         {
             spawnPosition = position;
             spawnRotation = rotation;
@@ -193,7 +201,7 @@ namespace Player
             {
                 playerName = username;
             }
-        }
+        } 
         
         public void ResetPlayer()
         {
@@ -207,7 +215,6 @@ namespace Player
             {
                 Destroy(part);
             }
-            
             wormPartsInInventory.Clear();
         }
 
@@ -224,24 +231,11 @@ namespace Player
             GetComponent<WormRenderer>().SetMaterial(bodyMaterial);
         }
         
-        public void RaiseTakeDamage(HitInfo hitInfo)
-        {
-            OnTakeDamage?.Invoke(hitInfo);
-        }
-        
-        #endregion
-        
-        #region Private Methods
-
         public void TakeDamage(HitInfo hitInfo)
         {
             if (IsInvincible) return; 
             
             currentState.Health -= hitInfo.Damage;
-            
-            // Only invoke damage screenShake locally
-            //screenShakeImpulseSource.GenerateImpulseWithVelocity(Vector3.down * GameParameters.TakeDamageScreenShakeIntensity);
-            RaiseTakeDamage(hitInfo);
         }
         
         public void SetWormGrounding()
@@ -269,7 +263,10 @@ namespace Player
                 }
             }
         }
-
+        
+        #endregion
+        
+        #region Private Methods
         private void RotateVisualHead()
         {
             if (thirdPersonCamera == null)

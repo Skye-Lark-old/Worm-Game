@@ -33,7 +33,8 @@ namespace Player.PlayerStates
 
         public override void Enter()
         {
-            //set up player, refactor from playerSpawning?
+            player.ResetPlayer();
+            player.playerSpawning.SpawnPlayerInLobbyScene();
         }
 
         protected override void UpdateInput(ref Input input)
@@ -60,6 +61,8 @@ namespace Player.PlayerStates
             wormForwardMovement.MoveHeadTowardsPosition(input.Target);
             wormForwardMovement.MoveWormBody();
             
+            state.MovementPhase = wormForwardMovement.movementPhase;
+            
             base.StateSimulate(input, ref state, delta);
         }
         
@@ -77,6 +80,5 @@ namespace Player.PlayerStates
         {
             hasTarget = false;
         }
-        
     }
 }

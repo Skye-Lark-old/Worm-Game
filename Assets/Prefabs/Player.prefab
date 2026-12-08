@@ -448,7 +448,6 @@ GameObject:
   - component: {fileID: 2071608441178476094}
   - component: {fileID: 6435035532052456327}
   - component: {fileID: 4573972930048522442}
-  - component: {fileID: 3519032276551066579}
   - component: {fileID: 4075652918150390899}
   - component: {fileID: 3614649226191126004}
   - component: {fileID: 9036406173165184465}
@@ -496,32 +495,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Player
   _predictionPolicySource: 0
   _predictionPolicy: 0
-  _repeatInputFactor: 0.8
-  _extrapolateInput: 1
-  PlayerName: Player1
-  canDie: 0
-  wormWired: 0
+  playerName: 
+  wormBodySegments: []
+  attachedWormParts: []
+  wormPartsInInventory: []
   headPrefab: {fileID: 5337178865086199065, guid: 5718f014bc1f8294c8a6b55f2c0961a2, type: 3}
-  inSimulate: 0
-  attackTimer: 0
-  playerScore: 1
-  maxPlayerHealth: 100
-  currentPlayerHealth: 100
+  spawnPosition: {x: 0, y: 0, z: 0}
+  spawnRotation: {x: 0, y: 0, z: 0, w: 0}
   thirdPersonCamera: {fileID: 0}
-  screenShakeImpulseSource: {fileID: 5060992657677258862}
   wormSegmentPrefab: {fileID: 7684568371119374336, guid: 90ca0af0a8270184f8d4d43014413c78, type: 3}
   wormHead: {fileID: 8071018323496679240}
   wormVisualHead: {fileID: 4665594383874748790}
-  attachedWormParts: []
-  wormPartsInInventory: []
+  wormConstructor: {fileID: 0}
   playerSpawning: {fileID: 0}
   wormForwardMovement: {fileID: 0}
-  wormHeadCopy: {fileID: 0}
   wormJump: {fileID: 0}
   wormHeadBut: {fileID: 0}
-  playerTeam: 
-  DeadBodyPartMaterial: {fileID: 0}
-  isPlayerActive: 0
+  wormHeadCopy: {fileID: 0}
+  maxPlayerHealth: 100
+  deadBodyPartMaterial: {fileID: 0}
   stateMachine: {fileID: 4075652918150390899}
   playerNotBuiltState: {fileID: 3614649226191126004}
   playerInLobbyState: {fileID: 9036406173165184465}
@@ -1017,30 +1009,6 @@ MonoBehaviour:
   _floatAccuracy: 1
   _eventMask: 63
   _ignoreTriggerOnTrigger: 0
---- !u!114 &3519032276551066579
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3857149077806430327}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 770f179e05597d448bc7c66b2dc2af7f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerNetwork
-  _isSetup: 0
-  _prefabId: -2147483648
-  _hasPrefabScope: 0
-  _prefabScope: 0
-  _componentIndex: -2147483648
-  _shouldBePooled: 0
-  _parent: {fileID: 0}
-  _invertedPathToNearestParent: 
-  _directChildren: []
-  _networkRules: {fileID: 0}
-  _visitiblityRules: {fileID: 0}
-  player: {fileID: 7294720926454559192}
 --- !u!114 &4075652918150390899
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1126,12 +1094,12 @@ MonoBehaviour:
   _predictionPolicy: 0
   _repeatInputFactor: 0.8
   _extrapolateInput: 1
-  player: {fileID: 7294720926454559192}
   wantsMove: 0
   wantsJump: 0
   wantsAttack: 0
   currentPlayerHealth: 0
   wormMovementState: 0
+  playerGraphics: {fileID: 0}
 --- !u!114 &2662640582622305561
 MonoBehaviour:
   m_ObjectHideFlags: 0
