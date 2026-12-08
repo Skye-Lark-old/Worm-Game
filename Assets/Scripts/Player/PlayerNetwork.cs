@@ -1,19 +1,21 @@
-using Player;
 using PurrNet;
 using UnityEngine;
 
-public class PlayerNetwork : NetworkBehaviour
+namespace Player
 {
-    [SerializeField] private Player.Player player;
+    public class PlayerNetwork : NetworkBehaviour
+    {
+        [SerializeField] private global::Player.Player player;
 
-    public void RequestDeath() => ServerSideDeath();
+        public void RequestDeath() => ServerSideDeath();
 
-    [ServerRpc(requireOwnership: true)]
-    private void ServerSideDeath() => ObserversSideDeath();
+        [ServerRpc(requireOwnership: true)]
+        private void ServerSideDeath() => ObserversSideDeath();
 
-    [ObserversRpc(runLocally: true)]
-    private void ObserversSideDeath() => player.HandleDeathObservers();
+        [ObserversRpc(runLocally: true)]
+        private void ObserversSideDeath() => player.playerDeadInGameState.HandleDeathObservers();
 
-    [ObserversRpc(runLocally: true)]
-    public void ObserversOnTakeDamage(HitInfo hitInfo) => player.RaiseTakeDamage(hitInfo);
+        [ObserversRpc(runLocally: true)]
+        public void ObserversOnTakeDamage(HitInfo hitInfo) => player.RaiseTakeDamage(hitInfo);
+    }
 }

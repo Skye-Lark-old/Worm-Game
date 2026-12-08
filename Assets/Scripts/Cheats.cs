@@ -9,7 +9,7 @@ public class Cheats : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.K))
         {
-            LocalPlayer.Instance.OnPlayerDeath();
+            LocalPlayer.Instance.playerDeadInGameState.OnPlayerDeath();
         }
     }
 }

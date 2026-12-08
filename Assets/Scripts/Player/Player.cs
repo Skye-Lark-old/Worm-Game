@@ -13,17 +13,10 @@ using UnityEngine.SceneManagement;
 
 namespace Player
 {
-    public enum WormState
-    {
-        Alive,
-        Dead
-    }
-
     public struct HitInfo
     {
         public float damage;
         public Vector3 contactPoint;
-        public Vector3 direction;
     }
 
     public class Player : PredictedIdentity<Player.Input, Player.State>
@@ -31,8 +24,6 @@ namespace Player
         #region Purrdiction
         public struct State : IPredictedData<State>
         {
-            public bool isDead;
-            public WormState wormState;              
             public float health;
             public void Dispose() { }
         }
@@ -54,24 +45,14 @@ namespace Player
         protected override void Simulate(Input input, ref State state, float delta)
         {
             state.health = Mathf.Clamp(input.health, 0f, maxPlayerHealth);
-            
-            CurrentState = state.wormState;
 
             SimulateInternal(input, ref state, delta);
-
-            // save them back so a rollback restores them
-            state.wormState = CurrentState;
         }
 
         protected void SimulateInternal(Input input, ref State state, float delta)
         {
-            if (input.die && !state.isDead)
+            if (input.respawn)
             {
-                state.isDead = true;
-            }
-            else if (input.respawn)
-            {
-                state.isDead = false;
                 playerSpawning.TeleportWorm(input.respawnPosition, input.respawnRotation);
                 GetComponent<WormPhysics>().ToggleWormCollisions(true);
                 GetComponent<WormPhysics>().ToggleWormKinematics(false);
@@ -87,7 +68,7 @@ namespace Player
             }
             else if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
             {
-                if (state.isDead)
+                if (currentPlayerHealth <= 0)
                 {
                     SwitchToState(playerDeadInGameState);
                 }
@@ -104,9 +85,6 @@ namespace Player
             if (!isPlayerActive) return;
             
             inSimulate = true;
-
-            CurrentState = state.isDead ? WormState.Dead : WormState.Alive;
-            if (state.isDead) { inSimulate = false; return; }
             
             inSimulate = false;
         }
@@ -135,14 +113,9 @@ namespace Player
         protected override void UpdateView(State viewState, State? verified)
         {
             if (!isOwner) currentPlayerHealth = viewState.health;
-        
-            if (viewState.isDead == viewWasDead) return;
             
-            if (viewState.isDead == viewWasDead) return;
-            viewWasDead = viewState.isDead;
-        
-            if (viewState.isDead) { OnWormDeath?.Invoke(); HandleDeathObservers(); }
-            else playerSpawning.HandleRespawnVisuals();
+            // { OnWormDeath?.Invoke(); HandleDeathObservers(); }
+            // playerSpawning.HandleRespawnVisuals();
         }
         
         private void LateUpdate()
@@ -171,8 +144,6 @@ namespace Player
 
         public PlayerID playerID;
         
-        public WormState CurrentState { get; set; }
-        
         public bool IsWormGrounded { get; set; }
         public bool IsWormGroundedBySegments { get; set; }
         public float MaxVelocity { get; set; }
@@ -187,7 +158,7 @@ namespace Player
         
         public bool inSimulate;
         
-        private bool wantsDie, wantsRespawn, deathRequested, viewWasDead;
+        public bool wantsDie, wantsRespawn, deathRequested, viewWasDead;
         private Vector3 respawnPos;
         private Quaternion respawnRot;
         
@@ -271,19 +242,6 @@ namespace Player
         #endregion
     
         #region Built-In Methods
-        
-        private void FixedUpdate()
-        {
-            if (!isPlayerActive) return;
-            
-            if (isOwner)
-            {
-                if (currentPlayerHealth < maxPlayerHealth && CurrentState != WormState.Dead)
-                {
-                    currentPlayerHealth += GameParameters.PlayerHealthRegen;
-                }
-            }
-        }
 
         protected override void LateAwake()
         {
@@ -338,46 +296,6 @@ namespace Player
             
             DeactivatePlayer();
         }
-        
-        public void OnPlayerDeath()
-        {
-            Debug.Log("Player died");
-            if (!GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
-            {
-                return;
-            }
-            
-            if (CurrentState == WormState.Dead || deathRequested) return;
-            
-            if (CurrentState == WormState.Dead) return;
-            if (!canDie)
-            {
-                return;
-            }
-            deathRequested = true;
-            
-            //OnWormDeath?.Invoke();
-            
-            CurrentState = WormState.Dead;
-            if (isOwner) currentPlayerHealth = 0;
-
-            thirdPersonCamera.GetComponent<CinemachineBrain>().enabled = false;
-
-            if (playerSpawning.deathScreenUI != null)
-            {
-                playerSpawning.deathScreenUI.EnableDeathUI();
-            }
-            else
-            {
-                playerSpawning.deathScreenUI = FindFirstObjectByType<DeathScreenUI>();
-            }
-
-            IsInvincible = true;
-            
-            wantsDie = true;
-            
-            playerSpawning.TryToRespawn();
-        }
 
         public void SetColor(Material bodyMaterial, Material headMaterial, Material deadMaterial)
         {
@@ -415,114 +333,6 @@ namespace Player
             // Only invoke damage screenShake locally
             screenShakeImpulseSource.GenerateImpulseWithVelocity(Vector3.down * GameParameters.TakeDamageScreenShakeIntensity);
             RaiseTakeDamage(hitInfo);
-        }
-        
-        public void HandleDeathObservers()
-        {
-            playerSpawning.DisableWormVisually();
-            
-            DisablePartForDeath(wormHead.gameObject);
-            
-            foreach (Transform bodySegment in wormBodySegments)
-            {
-                DisablePartForDeath(bodySegment.gameObject);
-            }
-    
-            foreach (GameObject attachedPart in attachedWormParts)
-            {
-                attachedPart.SetActive(false);
-            }
-        }
-
-        public void DisablePartForDeath(GameObject part)
-        {
-            MeshRenderer meshrenderer = part.GetComponent<MeshRenderer>();
-            Rigidbody rigidbody = part.GetComponent<Rigidbody>();
-            Collider collider = part.GetComponent<Collider>();
-            CreaturePart creaturePart = part.GetComponent<CreaturePart>();
-            CreatureBodySegment creatureBodySegment = part.GetComponent<CreatureBodySegment>();
-            AttachablePart attachablePart = part.GetComponent<AttachablePart>();
-
-            if (meshrenderer != null)
-            {
-                meshrenderer.enabled = false;
-            }
-
-            if (collider != null)
-            {
-                collider.enabled = false;
-            }
-
-            if (creaturePart != null)
-            {
-                creaturePart.enabled = false;
-            }
-
-            if (creatureBodySegment != null)
-            {
-                creatureBodySegment.visualBodySegment.SetActive(false);
-            }
-
-            if (attachablePart != null)
-            {
-                for (int i = 0; i < part.transform.childCount; i++)
-                {
-                    GameObject childGameobject = part.transform.GetChild(i).gameObject;
-                    if (childGameobject.GetComponent<MeshRenderer>() != null)
-                    {
-                        childGameobject.GetComponent<MeshRenderer>().enabled = false;
-                    }
-                    if (childGameobject.GetComponent<Collider>() != null)
-                    {
-                        childGameobject.GetComponent<Collider>().enabled = false;
-                    }
-                }
-            }
-        }
-        
-        public void EnablePartForRespawn(GameObject part)
-        {
-            MeshRenderer meshrenderer = part.GetComponent<MeshRenderer>();
-            Collider collider = part.GetComponent<Collider>();
-            CreaturePart creaturePart = part.GetComponent<CreaturePart>();
-            CreatureBodySegment creatureBodySegment = part.GetComponent<CreatureBodySegment>();
-            AttachablePart attachablePart = part.GetComponent<AttachablePart>();
-
-            if (meshrenderer != null)
-            {
-                meshrenderer.enabled = true;
-            }
-
-            if (collider != null)
-            {
-                collider.enabled = true;
-            }
-
-            if (creaturePart != null)
-            {
-                creaturePart.enabled = true;
-            }
-            
-            if (creatureBodySegment != null)
-            {
-                creatureBodySegment.visualBodySegment.SetActive(true);
-            }
-            
-            if (attachablePart != null)
-            {
-                for (int i = 0; i < part.transform.childCount; i++)
-                {
-                    GameObject childGameobject = part.transform.GetChild(i).gameObject;
-                    if (childGameobject.GetComponent<MeshRenderer>() != null)
-                    {
-                        childGameobject.GetComponent<MeshRenderer>().enabled = true;
-                    }
-                    if (childGameobject.GetComponent<Collider>() != null)
-                    {
-                        childGameobject.GetComponent<Collider>().enabled = true;
-                    }
-                }
-            }
         }
         
         public bool SanitizeWorm()

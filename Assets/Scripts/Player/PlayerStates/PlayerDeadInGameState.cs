@@ -1,9 +1,13 @@
 using CreatureBuilder;
 using CreatureParts;
+using GameLoop;
 using PurrNet.Pooling;
 using PurrNet.Prediction;
 using PurrNet.Prediction.StateMachine;
+using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.XR;
 
 namespace Player.PlayerStates
 {
@@ -25,12 +29,10 @@ namespace Player.PlayerStates
         public override void Enter()
         {
             currentState.deadPartIds = DisposableList<PredictedObjectID>.Create();
+            OnPlayerDeath();
+            HandleDeathObservers();
             
-            player.wormHeadCopy = DuplicatePartForDeath(player.wormHead.gameObject, player.headPrefab, currentState.deadPartIds);
-            foreach (Transform bodySegment in player.wormBodySegments)
-                DuplicatePartForDeath(bodySegment.gameObject, player.wormSegmentPrefab, currentState.deadPartIds);
-            foreach (GameObject attachedPart in player.attachedWormParts)
-                DuplicatePartForDeath(attachedPart, attachedPart.GetComponent<PartDragging>().partData.prefab, currentState.deadPartIds);
+            CreateDeadParts();
                 
             currentState.deadPartTimer = GameParameters.DeadPartDeleteTime;
 
@@ -51,6 +53,114 @@ namespace Player.PlayerStates
         public override void Exit()
         {
             DeleteDeadParts(currentState.deadPartIds);
+            player.SwitchToState(player.playerAliveInGameState);
+        }
+        
+        public void OnPlayerDeath()
+        {
+            if (!GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
+            {
+                return;
+            }
+            
+            if (!player.canDie)
+            {
+                return;
+            }
+            player.deathRequested = true;
+            
+            //OnWormDeath?.Invoke();
+            
+            if (isOwner) player.currentPlayerHealth = 0;
+
+            player.thirdPersonCamera.GetComponent<CinemachineBrain>().enabled = false;
+
+            if (player.playerSpawning.deathScreenUI != null)
+            {
+                player.playerSpawning.deathScreenUI.EnableDeathUI();
+            }
+            else
+            {
+                player.playerSpawning.deathScreenUI = FindFirstObjectByType<DeathScreenUI>();
+            }
+
+            player.IsInvincible = true;
+            
+            player.wantsDie = true;
+            
+            player.playerSpawning.TryToRespawn();
+        }
+        
+        public void HandleDeathObservers()
+        {
+            player.playerSpawning.DisableWormVisually();
+            
+            DisablePartForDeath(player.wormHead.gameObject);
+            
+            foreach (Transform bodySegment in player.wormBodySegments)
+            {
+                DisablePartForDeath(bodySegment.gameObject);
+            }
+    
+            foreach (GameObject attachedPart in player.attachedWormParts)
+            {
+                attachedPart.SetActive(false);
+            }
+        }
+
+        public void DisablePartForDeath(GameObject part)
+        {
+            MeshRenderer meshrenderer = part.GetComponent<MeshRenderer>();
+            Rigidbody rigidbody = part.GetComponent<Rigidbody>();
+            Collider collider = part.GetComponent<Collider>();
+            CreaturePart creaturePart = part.GetComponent<CreaturePart>();
+            CreatureBodySegment creatureBodySegment = part.GetComponent<CreatureBodySegment>();
+            AttachablePart attachablePart = part.GetComponent<AttachablePart>();
+
+            if (meshrenderer != null)
+            {
+                meshrenderer.enabled = false;
+            }
+
+            if (collider != null)
+            {
+                collider.enabled = false;
+            }
+
+            if (creaturePart != null)
+            {
+                creaturePart.enabled = false;
+            }
+
+            if (creatureBodySegment != null)
+            {
+                creatureBodySegment.visualBodySegment.SetActive(false);
+            }
+
+            if (attachablePart != null)
+            {
+                for (int i = 0; i < part.transform.childCount; i++)
+                {
+                    GameObject childGameobject = part.transform.GetChild(i).gameObject;
+                    if (childGameobject.GetComponent<MeshRenderer>() != null)
+                    {
+                        childGameobject.GetComponent<MeshRenderer>().enabled = false;
+                    }
+                    if (childGameobject.GetComponent<Collider>() != null)
+                    {
+                        childGameobject.GetComponent<Collider>().enabled = false;
+                    }
+                }
+            }
+        }
+
+        private void CreateDeadParts()
+        {
+            player.wormHeadCopy = DuplicatePartForDeath(player.wormHead.gameObject, player.headPrefab, currentState.deadPartIds);
+            foreach (Transform bodySegment in player.wormBodySegments)
+                DuplicatePartForDeath(bodySegment.gameObject, player.wormSegmentPrefab, currentState.deadPartIds);
+            foreach (GameObject attachedPart in player.attachedWormParts)
+                DuplicatePartForDeath(attachedPart, attachedPart.GetComponent<PartDragging>().partData.prefab, currentState.deadPartIds);
         }
         
         private GameObject DuplicatePartForDeath(GameObject original, GameObject sourcePrefab, DisposableList<PredictedObjectID> deadIds)

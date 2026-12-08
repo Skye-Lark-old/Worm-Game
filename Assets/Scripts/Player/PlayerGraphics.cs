@@ -144,47 +144,6 @@ namespace Player
 
             playerOutline.HighlightPart(teamColor.Value, 0.1f);
         }
-
-
-        // [ServerRpc]
-        // private void ServerHandleTeamChanged(GameObject player, Color teamColor)
-        // {
-        //     ObserverHandleTeamChanged(player, teamColor);
-        // }
-        //
-        // [ObserversRpc]
-        // private void ObserverHandleTeamChanged(GameObject player, Color teamColor)
-        // {
-        //     if (player != gameObject) return;
-        //     StartCoroutine(HandleTeamChanged(player, teamColor));
-        // }
-
-        // private IEnumerator HandleTeamChanged(GameObject player, Color teamColor)
-        // {
-        //     Transform wormMeshTransform = null;
-        //     float timeout = 5f;
-        //     float elapsed = 0f;
-        //
-        //     while (wormMeshTransform == null)
-        //     {
-        //         wormMeshTransform = GetComponent<WormRenderer>().wormMeshObject.transform;
-        //
-        //         if (wormMeshTransform == null)
-        //         {
-        //             if (elapsed >= timeout)
-        //             {
-        //                 Debug.LogWarning($"WormMesh not found on {gameObject.name} after {timeout}s, skipping outline.");
-        //                 yield break;
-        //             }
-        //             elapsed += Time.deltaTime;
-        //             yield return null;
-        //         }
-        //     }
-        //
-        //     GameObject wormMesh = wormMeshTransform.gameObject;
-        //     if (playerOutline == null) playerOutline = wormMesh.AddComponent<HighlightOutline>();
-        //     playerOutline.HighlightPart(teamColor, 0.1f);
-        // }
         
         #endregion
         

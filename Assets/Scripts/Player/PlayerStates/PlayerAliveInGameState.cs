@@ -57,7 +57,7 @@ namespace Player.PlayerStates
 
         public override void Enter()
         {
-            //set up player, refactor from playerSpawning?
+            EnableParts();
             currentState.WormMovementState = WormMovementState.Idle;
             currentState.AttackTimer = 0f;
         }
@@ -138,7 +138,7 @@ namespace Player.PlayerStates
                 return;
             }
 
-            if (!player.IsWormGrounded || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown || player.CurrentState == WormState.Dead) return;
+            if (!player.IsWormGrounded || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown) return;
 
             wormMovementState = WormMovementState.Attacking;
             player.attackTimer = GameParameters.WormHeadbutTime;
@@ -149,7 +149,7 @@ namespace Player.PlayerStates
         {
             if (!player.inSimulate) { wantsJump = true;  return; }
             
-            if (!player.IsWormGrounded || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown || player.CurrentState == WormState.Dead) return;
+            if (!player.IsWormGrounded || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown) return;
             
             player.wormJump.Jump();
             
@@ -165,7 +165,6 @@ namespace Player.PlayerStates
         {
             if (!player.inSimulate) { wantsMove = true;  return; }
             
-            if (player.CurrentState == WormState.Dead) return;
             wormMovementState = WormMovementState.Moving;
 
             //player.OnWormMoveForwardStart?.Invoke();
@@ -178,8 +177,7 @@ namespace Player.PlayerStates
                 wantsMove = false;
                 return;
             }
-
-            if (player.CurrentState == WormState.Dead) return;
+            
             wormMovementState = WormMovementState.Idle;
 
             //OnWormMoveForwardEnd?.Invoke();
@@ -187,7 +185,7 @@ namespace Player.PlayerStates
         
         public void MoveForward()
         {
-            if (!player.isPlayerActive || wormMovementState == WormMovementState.Jumping || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown || player.CurrentState == WormState.Dead) return;
+            if (!player.isPlayerActive || wormMovementState == WormMovementState.Jumping || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown) return;
             
             if (!player.inSimulate) { wantsMove = true;  return; }
             
@@ -255,7 +253,7 @@ namespace Player.PlayerStates
                 if (collisionForce > GameParameters.MinSpikeCollisionForceToDamage)
                 {
                     float damage = collisionForce * GameParameters.SpikeForceToDamageMultiplier;
-                    player.TakeDamage(new HitInfo { damage = damage, contactPoint = contactPoint, direction = hitDirection });
+                    player.TakeDamage(new HitInfo { damage = damage, contactPoint = contactPoint });
                 }
             }
             if (other.gameObject.GetComponent<FiredProjectile>() != null)
@@ -265,23 +263,83 @@ namespace Player.PlayerStates
                 if (collisionForce > GameParameters.MinProjectileCollisionForceToDamage)
                 {
                     float damage = collisionForce * GameParameters.ProjectileForceToDamageMultiplier;
-                    player.TakeDamage(new HitInfo { damage = damage, contactPoint = contactPoint, direction = hitDirection });
+                    player.TakeDamage(new HitInfo { damage = damage, contactPoint = contactPoint });
                 }
             }
             else if (collisionForce > GameParameters.MinBluntCollisionForceToDamage)
             {
                 Debug.Log($"Blunt collision between {hitGameObject.name} and {other.gameObject.name} with force: {collisionForce}", other.gameObject);
                 float damage = collisionForce * GameParameters.BluntForceToDamageMultiplier;
-                if (LocalPlayer.Instance == this) player.TakeDamage(new HitInfo { damage = damage, contactPoint = contactPoint, direction = hitDirection });
+                if (LocalPlayer.Instance == this) player.TakeDamage(new HitInfo { damage = damage, contactPoint = contactPoint });
             }
 
             if (isOwner)
             {
-                if (player.CurrentState != WormState.Dead && currentPlayerHealth < 0)
+                if (currentPlayerHealth < 0)
                 {
-                    player.OnPlayerDeath();
+                    player.playerDeadInGameState.OnPlayerDeath();
                 }
             } 
         }
+
+        private void EnableParts()
+        {
+            player.playerSpawning.EnableWormVisually();
+            EnablePartForRespawn(player.wormHead.gameObject);
+            
+            foreach (Transform bodySegment in player.wormBodySegments)
+                EnablePartForRespawn(bodySegment.gameObject);
+            
+            foreach (GameObject attachedPart in player.attachedWormParts)
+                EnablePartForRespawn(attachedPart.gameObject);
+        }
+        
+        public void EnablePartForRespawn(GameObject part)
+        {
+            part.SetActive(true);
+            
+            MeshRenderer meshrenderer = part.GetComponent<MeshRenderer>();
+            Collider collider = part.GetComponent<Collider>();
+            CreaturePart creaturePart = part.GetComponent<CreaturePart>();
+            CreatureBodySegment creatureBodySegment = part.GetComponent<CreatureBodySegment>();
+            AttachablePart attachablePart = part.GetComponent<AttachablePart>();
+
+            if (meshrenderer != null)
+            {
+                meshrenderer.enabled = true;
+            }
+
+            if (collider != null)
+            {
+                collider.enabled = true;
+            }
+
+            if (creaturePart != null)
+            {
+                creaturePart.enabled = true;
+            }
+            
+            if (creatureBodySegment != null)
+            {
+                creatureBodySegment.visualBodySegment.SetActive(true);
+            }
+            
+            if (attachablePart != null)
+            {
+                for (int i = 0; i < part.transform.childCount; i++)
+                {
+                    GameObject childGameobject = part.transform.GetChild(i).gameObject;
+                    if (childGameobject.GetComponent<MeshRenderer>() != null)
+                    {
+                        childGameobject.GetComponent<MeshRenderer>().enabled = true;
+                    }
+                    if (childGameobject.GetComponent<Collider>() != null)
+                    {
+                        childGameobject.GetComponent<Collider>().enabled = true;
+                    }
+                }
+            }
+        }
+        
     }
 }
