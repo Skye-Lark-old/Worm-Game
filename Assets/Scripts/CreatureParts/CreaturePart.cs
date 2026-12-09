@@ -91,7 +91,11 @@ namespace CreatureParts
         
         }
         
-        public void RefreshGrounding(float delta)
+        #endregion
+        
+        #region Private Methods
+        
+        private void RefreshGrounding(float delta)
         {
             ref var s = ref currentState;
             Vector3 bottom = partCollider.bounds.center - new Vector3(0, partCollider.bounds.extents.y, 0);
@@ -116,10 +120,6 @@ namespace CreatureParts
                 }
             }
         }
-        
-        #endregion
-        
-        #region Private Methods
         
         private Vector3 GetGroundNormal(Collider groundCollider, float delta, ref PartState s)
         {
@@ -146,7 +146,7 @@ namespace CreatureParts
                 }
             }
 
-            LocalPlayer.Instance.playerAliveInGameState.DamagePlayer(other, gameObject);
+            LocalPlayer.Instance.DamagePlayer(other, gameObject);
         }
         
         #endregion

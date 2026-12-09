@@ -7,24 +7,19 @@ using Player.PlayerStates;
 using PurrNet;
 using PurrNet.Prediction;
 using PurrNet.Prediction.StateMachine;
-using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.Serialization;
+using WormLeague;
 
 namespace Player
 {
-    public struct HitInfo
-    {
-        public float Damage;
-        public Vector3 ContactPoint;
-    }
-
     public class Player : PredictedIdentity<Player.State>
     {
         #region Events
         
-        public event Action<HitInfo> OnTakeDamage;
+        public event Action<Vector3> OnTakeDamage;
+        public event Action<Vector3> OnWormHeadbutHitBall;
+        
         public event Action<string> OnPlayerTeamChanged;
         public event Action OnWormMoveForwardStart;
         public event Action OnWormMoveForwardEnd;
@@ -33,8 +28,6 @@ namespace Player
         public event Action OnWormHeadbutCharge;
         
         public event Action OnWormHeadbutLaunch;
-        
-        public event Action<Vector3> OnWormHeadbutHitBall;
         
         public event Action OnWormHeadbutHitPlayer;
         
@@ -82,6 +75,7 @@ namespace Player
         public WormForwardMovement wormForwardMovement;
         public WormJump wormJump;
         public WormHeadBut wormHeadBut;
+        public PlayerGraphics playerGraphics;
         
         public GameObject wormHeadCopy;
         
@@ -116,6 +110,7 @@ namespace Player
             wormForwardMovement = GetComponent<WormForwardMovement>();
             wormJump = GetComponent<WormJump>();
             wormHeadBut = GetComponent<WormHeadBut>();
+            playerGraphics = GetComponent<PlayerGraphics>();
             
             SwitchToState(playerNotBuiltState);
 
@@ -181,6 +176,77 @@ namespace Player
 
         #region Public Methods
         
+        public void DamagePlayer(Collision other, GameObject hitGameObject)
+        {
+            if (!isOwner || IsInvincible || !(stateMachine.currentStateNode is PlayerAliveInGameState) ||other.transform.IsChildOf(transform)) return;
+            
+            float collisionForce = other.impulse.magnitude;
+            float damage = 0;
+
+            if (hitGameObject.GetComponent<WormHead>() != null)
+            {
+                if ((playerAliveInGameState.wormMovementState == PlayerAliveInGameState.WormMovementState.Attacking || playerAliveInGameState.wormMovementState == PlayerAliveInGameState.WormMovementState.InAttackCooldown))
+                {
+                    collisionForce *= GameParameters.HeadbutDamageReductionOnHead;
+
+                    if (other.gameObject.TryGetComponent(out Ball ball))
+                    {
+                        playerGraphics.ApplyHeadbuttScreenShake(other.impulse);
+                        OnWormHeadbutHitBall?.Invoke(other.GetContact(0).point);
+                    }
+                    else if (other.gameObject.TryGetComponent(out ShellPart shellPart) && shellPart.ParentPlayer != this)
+                    {
+                        playerGraphics.ApplyHeadbuttScreenShake(other.impulse);
+                        OnWormHeadbutHitShell?.Invoke();
+                    }
+                    else if (other.gameObject.TryGetComponent(out CreaturePart creaturePart) && creaturePart.ParentPlayer != this)
+                    {
+                        playerGraphics.ApplyHeadbuttScreenShake(other.impulse);
+                        OnWormHeadbutHitPlayer?.Invoke();
+                    }
+                    else
+                    {
+                        OnWormHeadbutHitOther?.Invoke();
+                    }
+                }
+                else
+                {
+                    collisionForce *= GameParameters.HeadDamageMultiplier;
+                }
+            }
+            if (other.gameObject.GetComponent<ShellPart>() != null)
+            {
+                collisionForce *= GameParameters.ShellDamageReduction;
+            }
+
+            if (other.gameObject.GetComponent<SpikePart>() != null)
+            {
+                if (collisionForce > GameParameters.MinSpikeCollisionForceToDamage)
+                {
+                    damage = collisionForce * GameParameters.SpikeForceToDamageMultiplier;
+                }
+            }
+            if (other.gameObject.GetComponent<FiredProjectile>() != null)
+            {
+                if (other.gameObject.GetComponent<FiredProjectile>().firingPlayer == gameObject) return;
+                
+                if (collisionForce > GameParameters.MinProjectileCollisionForceToDamage)
+                {
+                    damage = collisionForce * GameParameters.ProjectileForceToDamageMultiplier;
+                }
+            }
+            else if (collisionForce > GameParameters.MinBluntCollisionForceToDamage)
+            {
+                damage = collisionForce * GameParameters.BluntForceToDamageMultiplier;
+            }
+
+            if (damage > 0)
+            {
+                currentState.Health -= damage;
+                OnTakeDamage?.Invoke(other.GetContact(0).point);
+            }
+        }
+        
         public void SwitchToState(IPredictedStateNodeBase node)
         {
             var currentStateNode = stateMachine.currentStateNode;
@@ -192,7 +258,7 @@ namespace Player
         {
             spawnPosition = position;
             spawnRotation = rotation;
-            playerAliveInGameState.SpawnWorm(spawnPosition, spawnRotation);
+            playerSpawning.SpawnWorm(spawnPosition, spawnRotation);
         }
         
         public void SetPlayerNameFromLobby(string username, PlayerID playerID)
@@ -229,13 +295,6 @@ namespace Player
             }
             
             GetComponent<WormRenderer>().SetMaterial(bodyMaterial);
-        }
-        
-        public void TakeDamage(HitInfo hitInfo)
-        {
-            if (IsInvincible) return; 
-            
-            currentState.Health -= hitInfo.Damage;
         }
         
         public void SetWormGrounding()

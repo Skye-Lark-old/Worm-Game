@@ -73,6 +73,73 @@ namespace Player
         
         #region Public Methods
         
+        public void SpawnWorm(Vector3 respawnPosition, Quaternion respawnRotation)
+        {
+            player.playerSpawning.TeleportWorm(respawnPosition, respawnRotation);
+            EnableParts();
+            GetComponent<WormPhysics>().ToggleWormCollisions(true);
+            GetComponent<WormPhysics>().ToggleWormKinematics(false);
+        }
+        
+        private void EnableParts()
+        {
+            player.playerSpawning.EnableWormVisually();
+            EnablePartForRespawn(player.wormHead.gameObject);
+            
+            foreach (Transform bodySegment in player.wormBodySegments)
+                EnablePartForRespawn(bodySegment.gameObject);
+            
+            foreach (GameObject attachedPart in player.attachedWormParts)
+                EnablePartForRespawn(attachedPart.gameObject);
+        }
+        
+        public void EnablePartForRespawn(GameObject part)
+        {
+            part.SetActive(true);
+            
+            MeshRenderer meshrenderer = part.GetComponent<MeshRenderer>();
+            Collider collider = part.GetComponent<Collider>();
+            CreaturePart creaturePart = part.GetComponent<CreaturePart>();
+            CreatureBodySegment creatureBodySegment = part.GetComponent<CreatureBodySegment>();
+            AttachablePart attachablePart = part.GetComponent<AttachablePart>();
+
+            if (meshrenderer != null)
+            {
+                meshrenderer.enabled = true;
+            }
+
+            if (collider != null)
+            {
+                collider.enabled = true;
+            }
+
+            if (creaturePart != null)
+            {
+                creaturePart.enabled = true;
+            }
+            
+            if (creatureBodySegment != null)
+            {
+                creatureBodySegment.visualBodySegment.SetActive(true);
+            }
+            
+            if (attachablePart != null)
+            {
+                for (int i = 0; i < part.transform.childCount; i++)
+                {
+                    GameObject childGameobject = part.transform.GetChild(i).gameObject;
+                    if (childGameobject.GetComponent<MeshRenderer>() != null)
+                    {
+                        childGameobject.GetComponent<MeshRenderer>().enabled = true;
+                    }
+                    if (childGameobject.GetComponent<Collider>() != null)
+                    {
+                        childGameobject.GetComponent<Collider>().enabled = true;
+                    }
+                }
+            }
+        }
+        
         public void SetWormInGameScene()
         {
             if (!hasBeenVisuallyEnabledInGameScene) DisableWormVisually();

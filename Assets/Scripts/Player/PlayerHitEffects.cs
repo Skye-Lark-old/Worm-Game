@@ -36,11 +36,11 @@ namespace Player
             player.OnTakeDamage -= OnTakeDamage;
         }
 
-        private void OnTakeDamage(HitInfo hitInfo)
+        private void OnTakeDamage(Vector3 point)
         {
             if (hitEffectCoroutine != null) StopCoroutine(hitEffectCoroutine);
 
-            PlayParticlesAtPoint(hitInfo.ContactPoint);
+            PlayParticlesAtPoint(point);
 
             hitEffectCoroutine = StartCoroutine(HitEffectCoroutine());
         }
