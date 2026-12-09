@@ -20,7 +20,7 @@ namespace Player.PlayerStates
         }
 
         #region Events
-
+        
         public event Action OnWormHeadbutLaunch;
         public event Action OnWormHeadbutCharge;
         public event Action OnWormJump;

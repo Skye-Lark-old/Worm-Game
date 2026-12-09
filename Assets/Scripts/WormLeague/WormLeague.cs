@@ -279,7 +279,7 @@ namespace WormLeague
                 {
                     PlayerRegister.PlayerData playerData = PlayerRegister.Players[players[random]];
                     playerData.Team = PlayerRegister.Team.Red;
-                    //PlayerRegister.Players[players[random]] = playerData;
+                    PlayerRegister.Players[players[random]] = playerData;
                     Network.instance.manager.SendToServer<PlayerRegister.PlayerData>(playerData);
                 }
 
@@ -291,7 +291,7 @@ namespace WormLeague
                     {
                         PlayerRegister.PlayerData playerData = PlayerRegister.Players[players[random]];
                         playerData.Team = PlayerRegister.Team.Blue;
-                        //PlayerRegister.Players[players[random]] = playerData;
+                        PlayerRegister.Players[players[random]] = playerData;
                         Network.instance.manager.SendToServer<PlayerRegister.PlayerData>(playerData);
                         print(playerData.Name +" is on "+playerData.Team);
                     }

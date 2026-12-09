@@ -79,6 +79,7 @@ namespace Player
             EnableParts();
             GetComponent<WormPhysics>().ToggleWormCollisions(true);
             GetComponent<WormPhysics>().ToggleWormKinematics(false);
+            OnWormRespawn?.Invoke();
         }
         
         private void EnableParts()

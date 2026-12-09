@@ -20,8 +20,6 @@ namespace Player
         public event Action<Vector3> OnTakeDamage;
         public event Action<Vector3> OnWormHeadbutHitBall;
         
-        public event Action<string> OnPlayerTeamChanged;
-        
         public event Action OnWormHeadbutHitPlayer;
         
         public event Action OnWormHeadbutHitShell;

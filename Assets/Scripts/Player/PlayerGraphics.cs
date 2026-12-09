@@ -1,6 +1,7 @@
 using System.Collections;
 using GameLoop;
 using Graphics;
+using multiplayer;
 using Player.PlayerStates;
 using UnityEngine;
 using TMPro;
@@ -51,8 +52,7 @@ namespace Player
         {
             wormRenderer = GetComponent<WormRenderer>();
             wormRenderer.OnMeshReady += ApplyOutline;
-
-            GetComponent<Player>().OnPlayerTeamChanged += HandleTeamChanged;
+            
             CinemachineCore.CameraUpdatedEvent.AddListener(OnCinemachineUpdate);
             SceneManager.sceneLoaded += OnSceneLoaded;
 
@@ -63,8 +63,7 @@ namespace Player
         void OnDisable()
         {
             if (wormRenderer != null) wormRenderer.OnMeshReady -= ApplyOutline;
-
-            GetComponent<Player>().OnPlayerTeamChanged -= HandleTeamChanged;
+            
             CinemachineCore.CameraUpdatedEvent.RemoveListener(OnCinemachineUpdate);
             SceneManager.sceneLoaded -= OnSceneLoaded;
 
@@ -87,6 +86,7 @@ namespace Player
         private void OnWormRespawn()
         {
             usernameText.enabled = true;
+            HandleTeamChanged(PlayerRegister.Players[player.playerID].Team);
         }
 
         private void OnCinemachineUpdate(CinemachineBrain brain)
@@ -133,9 +133,9 @@ namespace Player
         
         #region PlayerOutline
 
-        private void HandleTeamChanged(string team)
+        private void HandleTeamChanged(PlayerRegister.Team team)
         {
-            teamColor = team == "Red" ? Color.red : team == "Blue" ? Color.blue : Color.white;
+            teamColor = team == PlayerRegister.Team.Red ? Color.red : team == PlayerRegister.Team.Blue ? Color.blue : Color.white;
             ApplyOutline();   
         }
         
