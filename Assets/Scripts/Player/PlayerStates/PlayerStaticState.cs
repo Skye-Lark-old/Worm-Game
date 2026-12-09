@@ -16,7 +16,7 @@ namespace Player.PlayerStates
 
         public override void Enter()
         {
-            //set up player, refactor from playerSpawning?
+            StartCoroutine(player.playerSpawning.SetWormInCreatureBuilderScene());
         }
 
         protected override void StateSimulate(ref State state, float delta)

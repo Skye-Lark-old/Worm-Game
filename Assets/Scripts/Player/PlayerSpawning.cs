@@ -46,9 +46,6 @@ namespace Player
         void Start()
         {
             player = GetComponent<Player>();
-            player.playerSpawning = this;
-
-            SceneManager.sceneLoaded += OnSceneLoaded;
 
             if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
             {
@@ -58,7 +55,6 @@ namespace Player
 
         private void OnDestroy()
         {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
             if (player != null) LocalPlayer.Unregister(player);
         }
         
@@ -70,7 +66,6 @@ namespace Player
             if (spawnSequenceStarted && !spawnSequenceDone && player != null && player.isOwner)
             {
                 StartCoroutine(SpawnAtSpawnPoint());
-                StartCoroutine(AssignPlayerTeam());
             }
         }
 
@@ -80,8 +75,6 @@ namespace Player
         
         public void SetWormInGameScene()
         {
-            Debug.Log($"[Spawn] SetWormInGameScene owner={player.owner} isOwner={player.isOwner}");
-
             if (!hasBeenVisuallyEnabledInGameScene) DisableWormVisually();
             
             var wp = GetComponent<WormPhysics>();
@@ -94,7 +87,6 @@ namespace Player
             }
             else
             {
-                StartCoroutine(AssignPlayerTeam());
                 EnableWormVisually();
                 hasBeenVisuallyEnabledInGameScene = true;
             }
@@ -119,19 +111,6 @@ namespace Player
             spawnSequenceDone = false;
             spawnSequenceStarted = true;
             StartCoroutine(SpawnAtSpawnPoint());
-            StartCoroutine(AssignPlayerTeam());
-        }
-
-        public IEnumerator AssignPlayerTeam()
-        {
-            Debug.Log($"AssignPlayerTeam | Players null: {PlayerRegister.Players == null} | playerID: {player.playerID} | owner: {player.owner}");
-            yield return new WaitUntil(() =>
-                PlayerRegister.Players != null &&
-                PlayerRegister.Players.ContainsKey(player.playerID) &&
-                player.RegisterData.team.ToString() != "None" &&
-                player.RegisterData.team.ToString() != "");
-            
-            string team = player.RegisterData.team.ToString();
         }
         
         public IEnumerator SetWormInCreatureBuilderScene()
@@ -146,6 +125,7 @@ namespace Player
             {
                 GetComponent<PlayerPartAttachment>().AddAlreadyAttachedParts();
                 player.wormVisualHead.rotation = headRotationInCreatureBuilder;
+                EnableWormVisually();
             }
             else
             {
@@ -242,28 +222,6 @@ namespace Player
             }
         }
         
-        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            if (scene.name == "CreatureBuilderScene")
-            {
-                StartCoroutine(SetWormInCreatureBuilderScene());
-            }
-            else if (GameSceneList.IsSceneAGameScene(scene.name))
-            {
-                
-                SetWormInGameScene();
-            }
-            else if (scene.name == "GameLobbyScene")
-            {
-                SpawnPlayerInLobbyScene();
-            }
-            else
-            {
-                hasBeenVisuallyEnabledInGameScene = false;
-                GetComponent<WormPhysics>().ToggleWormCollisions(false);
-            }
-        }
-        
         #endregion
         
         #region Initial Spawning
@@ -336,7 +294,6 @@ namespace Player
             {
                 player.thirdPersonCamera.GetComponent<CinemachineBrain>().enabled = true;
                 deathScreenUI.DisableDeathUI();
-                StartCoroutine(AssignPlayerTeam());
             }
             
             player.currentState.Health = player.maxPlayerHealth;

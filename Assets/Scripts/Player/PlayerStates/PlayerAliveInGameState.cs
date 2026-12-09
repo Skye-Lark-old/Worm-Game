@@ -64,6 +64,7 @@ namespace Player.PlayerStates
         public override void Enter()
         {
             SpawnWorm(player.spawnPosition, player.spawnRotation);
+            player.playerSpawning.SetWormInGameScene();
             currentState.WormMovementState = WormMovementState.Idle;
             currentState.AttackTimer = 0f;
         }
