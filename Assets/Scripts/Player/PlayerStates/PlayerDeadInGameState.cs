@@ -27,15 +27,14 @@ namespace Player.PlayerStates
                 DeadPartIds.Dispose();
             }
         }
+        
+        #region Built In Methods
 
         public override void Enter()
         {
             currentState.DeadPartIds = DisposableList<PredictedObjectID>.Create();
-            OnPlayerDeath();
-            HandleDeathObservers();
+            PlayerDeath();
             
-            CreateDeadParts();
-                
             currentState.DeadPartTimer = GameParameters.DeadPartDeleteTime;
 
             GetComponent<WormPhysics>().ToggleWormCollisions(false);
@@ -47,8 +46,8 @@ namespace Player.PlayerStates
             if (state.DeadPartIds.Count > 0)
             {
                 state.DeadPartTimer -= delta;
-                if (state.DeadPartTimer <= 0f)
-                    DeleteDeadParts(state.DeadPartIds);
+                
+                if (state.DeadPartTimer <= 0f) player.SwitchToState(player.playerAliveInGameState);
             }
         }
         
@@ -58,7 +57,11 @@ namespace Player.PlayerStates
             player.SwitchToState(player.playerAliveInGameState);
         }
         
-        public void OnPlayerDeath()
+        #endregion
+        
+        #region Public methods
+        
+        private void PlayerDeath()
         {
             if (!GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
             {
@@ -80,10 +83,17 @@ namespace Player.PlayerStates
                 player.playerSpawning.deathScreenUI = FindFirstObjectByType<DeathScreenUI>();
             }
             
-            player.playerSpawning.TryToRespawn();
+            DisablePlayerForDeath();
+            CreateDeadParts();
+            
+            //player.playerSpawning.TryToRespawn();
         }
         
-        public void HandleDeathObservers()
+        #endregion
+        
+        #region Private Methods
+        
+        private void DisablePlayerForDeath()
         {
             player.playerSpawning.DisableWormVisually();
             
@@ -96,27 +106,26 @@ namespace Player.PlayerStates
     
             foreach (GameObject attachedPart in player.attachedWormParts)
             {
-                attachedPart.SetActive(false);
+                DisablePartForDeath(attachedPart);
             }
         }
 
         public void DisablePartForDeath(GameObject part)
         {
-            MeshRenderer meshrenderer = part.GetComponent<MeshRenderer>();
-            Rigidbody rigidbody = part.GetComponent<Rigidbody>();
-            Collider collider = part.GetComponent<Collider>();
+            MeshRenderer meshRenderer = part.GetComponent<MeshRenderer>();
+            Collider partCollider = part.GetComponent<Collider>();
             CreaturePart creaturePart = part.GetComponent<CreaturePart>();
             CreatureBodySegment creatureBodySegment = part.GetComponent<CreatureBodySegment>();
             AttachablePart attachablePart = part.GetComponent<AttachablePart>();
 
-            if (meshrenderer != null)
+            if (meshRenderer != null)
             {
-                meshrenderer.enabled = false;
+                meshRenderer.enabled = false;
             }
 
-            if (collider != null)
+            if (partCollider != null)
             {
-                collider.enabled = false;
+                partCollider.enabled = false;
             }
 
             if (creaturePart != null)
@@ -157,30 +166,25 @@ namespace Player.PlayerStates
         
         private GameObject DuplicatePartForDeath(GameObject original, GameObject sourcePrefab, DisposableList<PredictedObjectID> deadIds)
         { 
-            PredictedObjectID? id = predictionManager.hierarchy.Create(
-                sourcePrefab, original.transform.position, original.transform.rotation);
-            GameObject copy = id.GetGameObject(predictionManager);
+            PredictedObjectID? predictedObjectID = predictionManager.hierarchy.Create(sourcePrefab, original.transform.position, original.transform.rotation);
+            GameObject copy = predictedObjectID.GetGameObject(predictionManager);
             if (copy == null)
             {
-                Debug.LogWarning($"Could not create dead part from {sourcePrefab.name}, is it in the registered prefab list?");
+                Debug.LogWarning($"Could not create dead part from {sourcePrefab.name}");
                 return null; 
             }
 
-            deadIds.Add(id.Value);
-            
-            if (copy.GetComponent<DeadBodyPart>() == null)
-                copy.AddComponent<DeadBodyPart>();
+            if (predictedObjectID != null) deadIds.Add(predictedObjectID.Value);
+
+            if (copy.GetComponent<DeadBodyPart>() == null) copy.AddComponent<DeadBodyPart>();
             
            if (copy.GetComponent<CreatureBodySegment>() != null)
            {
-               copy.GetComponent<CreatureBodySegment>().visualBodySegment.GetComponent<MeshRenderer>().material =
-                   original.GetComponent<CreatureBodySegment>().visualBodySegment.GetComponent<MeshRenderer>().material;
-               print("copy material set to: " + copy.GetComponent<CreatureBodySegment>().visualBodySegment.GetComponent<MeshRenderer>().material);
+               copy.GetComponent<CreatureBodySegment>().visualBodySegment.GetComponent<MeshRenderer>().material = original.GetComponent<CreatureBodySegment>().visualBodySegment.GetComponent<MeshRenderer>().material;
            }
            else if (copy.GetComponent<WormHead>() != null)
            {
-               copy.GetComponent<WormHead>().wormVisualHeadWithMaterial.GetComponent<MeshRenderer>().material =
-                   original.GetComponent<WormHead>().wormVisualHeadWithMaterial.GetComponent<MeshRenderer>().material;
+               copy.GetComponent<WormHead>().wormVisualHeadWithMaterial.GetComponent<MeshRenderer>().material = original.GetComponent<WormHead>().wormVisualHeadWithMaterial.GetComponent<MeshRenderer>().material;
            }
            
            Rigidbody originalRb = original.GetComponent<Rigidbody>();
@@ -210,5 +214,6 @@ namespace Player.PlayerStates
             player.wormHeadCopy = null;
         }
         
+        #endregion
     }
 }

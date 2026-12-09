@@ -1,15 +1,14 @@
 using Player;
+using Player.PlayerStates;
 using UnityEngine;
 
 public class Cheats : MonoBehaviour
 {
-    //attach to player object
-
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.K))
         {
-            LocalPlayer.Instance.playerDeadInGameState.OnPlayerDeath();
+            LocalPlayer.Instance.SwitchToState(LocalPlayer.Instance.playerDeadInGameState);
         }
     }
 }

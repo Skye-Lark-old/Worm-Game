@@ -2,6 +2,7 @@ using System;
 using CreatureParts;
 using PurrNet.Prediction;
 using PurrNet.Prediction.StateMachine;
+using Unity.Cinemachine;
 using UnityEngine;
 
 namespace Player.PlayerStates
@@ -41,7 +42,6 @@ namespace Player.PlayerStates
         
         public struct State : IPredictedData<State>
         {
-            public float MovementPhase;
             public WormMovementState WormMovementState;
             public float AttackTimer;
             public void Dispose() {}
@@ -59,6 +59,17 @@ namespace Player.PlayerStates
         {
             player.playerSpawning.SpawnWorm(player.spawnPosition, player.spawnRotation);
             player.playerSpawning.SetWormInGameScene();
+
+            if (player.thirdPersonCamera != null)
+            {
+                player.thirdPersonCamera.GetComponent<CinemachineBrain>().enabled = true;
+            }
+
+            if (player.playerSpawning.deathScreenUI != null)
+            {
+                player.playerSpawning.deathScreenUI.DisableDeathUI();
+            }
+            
             player.currentState.Health = GameParameters.DefaultPlayerHealth;
             currentState.WormMovementState = WormMovementState.Idle;
             currentState.AttackTimer = 0f;
