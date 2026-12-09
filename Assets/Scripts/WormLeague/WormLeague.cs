@@ -348,7 +348,7 @@ namespace WormLeague
         
         private void AssignSpawn(PlayerID id, Player.Player player, GameObject point)
         {
-            player.GetComponent<PlayerSpawning>().SetSpawnPoint(point); 
+            player.GetComponent<PlayerSpawning>().SetSpawnPoint(point.transform.position, point.transform.rotation); 
             assignedSpawns[id] = (point.transform.position, point.transform.rotation);
             NetworkManager.main.SendToAll(new SpawnPointPacket
                 { player = id, position = point.transform.position, rotation = point.transform.rotation });

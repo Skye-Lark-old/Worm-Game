@@ -83,7 +83,7 @@ namespace Player.PlayerStates
                 player.playerSpawning.deathScreenUI = FindFirstObjectByType<DeathScreenUI>();
             }
             
-            DisablePlayerForDeath();
+            GetComponent<PlayerHelpers>().DisablePlayerForDeath();
             CreateDeadParts();
             
             //player.playerSpawning.TryToRespawn();
@@ -93,68 +93,6 @@ namespace Player.PlayerStates
         
         #region Private Methods
         
-        private void DisablePlayerForDeath()
-        {
-            player.playerSpawning.DisableWormVisually();
-            
-            DisablePartForDeath(player.wormHead.gameObject);
-            
-            foreach (Transform bodySegment in player.wormBodySegments)
-            {
-                DisablePartForDeath(bodySegment.gameObject);
-            }
-    
-            foreach (GameObject attachedPart in player.attachedWormParts)
-            {
-                DisablePartForDeath(attachedPart);
-            }
-        }
-
-        public void DisablePartForDeath(GameObject part)
-        {
-            MeshRenderer meshRenderer = part.GetComponent<MeshRenderer>();
-            Collider partCollider = part.GetComponent<Collider>();
-            CreaturePart creaturePart = part.GetComponent<CreaturePart>();
-            CreatureBodySegment creatureBodySegment = part.GetComponent<CreatureBodySegment>();
-            AttachablePart attachablePart = part.GetComponent<AttachablePart>();
-
-            if (meshRenderer != null)
-            {
-                meshRenderer.enabled = false;
-            }
-
-            if (partCollider != null)
-            {
-                partCollider.enabled = false;
-            }
-
-            if (creaturePart != null)
-            {
-                creaturePart.enabled = false;
-            }
-
-            if (creatureBodySegment != null)
-            {
-                creatureBodySegment.visualBodySegment.SetActive(false);
-            }
-
-            if (attachablePart != null)
-            {
-                for (int i = 0; i < part.transform.childCount; i++)
-                {
-                    GameObject childGameobject = part.transform.GetChild(i).gameObject;
-                    if (childGameobject.GetComponent<MeshRenderer>() != null)
-                    {
-                        childGameobject.GetComponent<MeshRenderer>().enabled = false;
-                    }
-                    if (childGameobject.GetComponent<Collider>() != null)
-                    {
-                        childGameobject.GetComponent<Collider>().enabled = false;
-                    }
-                }
-            }
-        }
-
         private void CreateDeadParts()
         {
             player.wormHeadCopy = DuplicatePartForDeath(player.wormHead.gameObject, player.headPrefab, currentState.DeadPartIds);

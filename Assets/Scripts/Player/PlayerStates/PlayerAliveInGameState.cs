@@ -57,8 +57,7 @@ namespace Player.PlayerStates
 
         public override void Enter()
         {
-            player.playerSpawning.SpawnWorm(player.spawnPosition, player.spawnRotation);
-            player.playerSpawning.SetWormInGameScene();
+            player.playerSpawning.SpawnWormInGame();
 
             if (player.thirdPersonCamera != null)
             {

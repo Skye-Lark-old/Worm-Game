@@ -52,8 +52,6 @@ namespace Player
 
         public void ToggleWormKinematics(bool isKinematic)
         {
-            Debug.Log("toggle worm kinematics called");
-            
             if (isKinematic)
             {
                 MakeWormKinematic();
@@ -66,7 +64,6 @@ namespace Player
     
         public void MakeWormKinematic()
         {
-            Debug.Log($"MakeWormKinematic on {player.playerName} | segments: {player.wormBodySegments.Count}", this);
             SetSegmentPhysics(player.wormHead, isKinematic: true, useGravity: false);
             foreach (Transform segment in player.wormBodySegments)
             {
@@ -82,7 +79,6 @@ namespace Player
 
         public void MakeWormUnkinematic()
         {
-            Debug.Log($"MakeWormUnkinematic on {player.playerName} | segments: {player.wormBodySegments.Count}", this);
             PredictedRigidbody headRb = player.wormHead.GetComponent<PredictedRigidbody>();
             if (headRb != null)
             {
@@ -179,16 +175,6 @@ namespace Player
                 if (part == null) { player.attachedWormParts.RemoveAt(i); continue; }
                 foreach (Collider col in part.GetComponentsInChildren<Collider>(false))
                     col.enabled = canCollide;
-            }
-        }
-        
-        public void ResetWormOrientation()
-        {
-            player.wormVisualHead.rotation = Quaternion.identity;
-            player.wormHead.rotation = Quaternion.identity;
-            foreach (Transform segment in player.wormBodySegments)
-            {
-                segment.rotation = Quaternion.identity;
             }
         }
         

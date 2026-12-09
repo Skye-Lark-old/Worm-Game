@@ -50,9 +50,6 @@ namespace Player
         public List<GameObject> wormPartsInInventory;
 
         public GameObject headPrefab;
-        
-        public Vector3 spawnPosition;
-        public Quaternion spawnRotation;
 
         public GameObject thirdPersonCamera;
         public GameObject wormSegmentPrefab;
@@ -239,13 +236,6 @@ namespace Player
             var currentStateNode = stateMachine.currentStateNode;
             if (currentStateNode == null || currentStateNode is PlayerNotBuiltState) return;
             if (currentStateNode != node) stateMachine.SetState(node);
-        }
-        
-        public void SetSpawnPoint(Vector3 position, Quaternion rotation)
-        {
-            spawnPosition = position;
-            spawnRotation = rotation;
-            playerSpawning.SpawnWorm(spawnPosition, spawnRotation);
         }
         
         public void SetPlayerNameFromLobby(string username, PlayerID playerID)

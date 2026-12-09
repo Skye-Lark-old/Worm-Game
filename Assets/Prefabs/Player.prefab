@@ -429,8 +429,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7505438985572923784}
-  - component: {fileID: 7294720926454559192}
   - component: {fileID: 4146875160849447740}
+  - component: {fileID: 7294720926454559192}
+  - component: {fileID: -3821211612019353839}
   - component: {fileID: 6853179217322600570}
   - component: {fileID: 7101591799605485803}
   - component: {fileID: 3405035023818385786}
@@ -481,46 +482,6 @@ Transform:
   - {fileID: 8616667771191688465}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7294720926454559192
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3857149077806430327}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 71f48cc10eb3ef146910f0f8c45e5eec, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Player
-  _predictionPolicySource: 0
-  _predictionPolicy: 0
-  playerName: 
-  wormBodySegments: []
-  attachedWormParts: []
-  wormPartsInInventory: []
-  headPrefab: {fileID: 5337178865086199065, guid: 5718f014bc1f8294c8a6b55f2c0961a2, type: 3}
-  spawnPosition: {x: 0, y: 0, z: 0}
-  spawnRotation: {x: 0, y: 0, z: 0, w: 0}
-  thirdPersonCamera: {fileID: 0}
-  wormSegmentPrefab: {fileID: 7684568371119374336, guid: 90ca0af0a8270184f8d4d43014413c78, type: 3}
-  wormHead: {fileID: 8071018323496679240}
-  wormVisualHead: {fileID: 4665594383874748790}
-  wormConstructor: {fileID: 0}
-  playerSpawning: {fileID: 0}
-  wormForwardMovement: {fileID: 0}
-  wormJump: {fileID: 0}
-  wormHeadBut: {fileID: 0}
-  wormHeadCopy: {fileID: 0}
-  maxPlayerHealth: 100
-  deadBodyPartMaterial: {fileID: 0}
-  stateMachine: {fileID: 4075652918150390899}
-  playerNotBuiltState: {fileID: 3614649226191126004}
-  playerInLobbyState: {fileID: 9036406173165184465}
-  playerStaticState: {fileID: -6606392670397362194}
-  playerAliveInGameState: {fileID: 7275998082971561163}
-  playerDeadInGameState: {fileID: 2662640582622305561}
-  emptyState: {fileID: 2284479215161235376}
 --- !u!120 &4146875160849447740
 LineRenderer:
   serializedVersion: 2
@@ -631,6 +592,56 @@ LineRenderer:
   m_UseWorldSpace: 1
   m_Loop: 0
   m_ApplyActiveColorSpace: 1
+--- !u!114 &7294720926454559192
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3857149077806430327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71f48cc10eb3ef146910f0f8c45e5eec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Player
+  _predictionPolicySource: 0
+  _predictionPolicy: 0
+  playerName: 
+  wormBodySegments: []
+  attachedWormParts: []
+  wormPartsInInventory: []
+  headPrefab: {fileID: 5337178865086199065, guid: 5718f014bc1f8294c8a6b55f2c0961a2, type: 3}
+  thirdPersonCamera: {fileID: 0}
+  wormSegmentPrefab: {fileID: 7684568371119374336, guid: 90ca0af0a8270184f8d4d43014413c78, type: 3}
+  wormHead: {fileID: 8071018323496679240}
+  wormVisualHead: {fileID: 4665594383874748790}
+  wormConstructor: {fileID: 0}
+  playerSpawning: {fileID: 0}
+  wormForwardMovement: {fileID: 0}
+  wormJump: {fileID: 0}
+  wormHeadBut: {fileID: 0}
+  playerGraphics: {fileID: 0}
+  wormHeadCopy: {fileID: 0}
+  maxPlayerHealth: 100
+  stateMachine: {fileID: 4075652918150390899}
+  playerNotBuiltState: {fileID: 3614649226191126004}
+  playerInLobbyState: {fileID: 9036406173165184465}
+  playerStaticState: {fileID: -6606392670397362194}
+  playerAliveInGameState: {fileID: 7275998082971561163}
+  playerDeadInGameState: {fileID: 2662640582622305561}
+  emptyState: {fileID: 2284479215161235376}
+--- !u!114 &-3821211612019353839
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3857149077806430327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8eaf4ad5cf548ca4086d38b22e6c101b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHelpers
 --- !u!114 &6853179217322600570
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -741,7 +752,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSpawning
   player: {fileID: 0}
-  canRespawn: 1
   deathScreenUI: {fileID: 0}
   spawnPoint: {x: 0, y: 0, z: 0}
 --- !u!114 &3560673805960510603
@@ -1094,12 +1104,7 @@ MonoBehaviour:
   _predictionPolicy: 0
   _repeatInputFactor: 0.8
   _extrapolateInput: 1
-  wantsMove: 0
-  wantsJump: 0
-  wantsAttack: 0
-  currentPlayerHealth: 0
   wormMovementState: 0
-  playerGraphics: {fileID: 0}
 --- !u!114 &2662640582622305561
 MonoBehaviour:
   m_ObjectHideFlags: 0
