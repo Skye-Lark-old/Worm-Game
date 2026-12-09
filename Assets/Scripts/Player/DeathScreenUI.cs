@@ -1,3 +1,4 @@
+using System;
 using GameLoop;
 using TMPro;
 using UnityEditor;
@@ -11,6 +12,8 @@ namespace Player
     {
         public GameObject deathText;
         public TextMeshProUGUI respawnText;
+
+        private bool isEnabled;
         
         void OnEnable()
         {
@@ -22,11 +25,20 @@ namespace Player
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
 
+        private void Update()
+        {
+            if (isEnabled)
+            {
+                respawnText.text = "Respawning in " + (int)LocalPlayer.Instance.playerDeadInGameState.currentState.DeadPartTimer;
+            }
+        }
+
         public void EnableDeathUI()
         {
             deathText.SetActive(true);
             respawnText.gameObject.SetActive(true);
             GetComponent<Image>().color = new Color32(255, 0, 0, 15);
+            isEnabled = true;
         }
 
         public void DisableDeathUI()
@@ -34,6 +46,7 @@ namespace Player
             deathText.SetActive(false);
             respawnText.gameObject.SetActive(false);
             GetComponent<Image>().color = new Color(255,0, 0,0);
+            isEnabled = false;
         }
     
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)

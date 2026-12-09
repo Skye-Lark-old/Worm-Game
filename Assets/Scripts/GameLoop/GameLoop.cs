@@ -195,7 +195,6 @@ namespace GameLoop
 
         private IEnumerator StartMinigame()
         {
-            Debug.Log("Loading game scene");
             Network.instance.manager.sceneModule.LoadSceneAsync(GameSceneList.GetRandomGameScene());
 
             yield return StartCoroutine(gameLoopTimer.Timer(timePerMinigame));

@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using CreatureParts;
 using GameLoop;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -74,6 +73,8 @@ namespace Player
             wormPhysics.MakeWormKinematic();
             SetWormRotation(headRotationInCreatureBuilder);
             wormPhysics.PositionWormSegments(creatureBuildingSpawnPoint);
+            
+            yield return new WaitUntil(() => FindFirstObjectByType<CreatureBuilder.CreatureBuilder>() != null);
 
             if (player.owner == player.predictionManager.localPlayer)
             {

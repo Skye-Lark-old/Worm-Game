@@ -94,8 +94,7 @@ namespace Player
 
             Vector3 worldPos = seg.TransformPoint(localPos);
             Quaternion worldRot = seg.rotation * localRot;
-
-            // created as a child of the player so GetComponentInParent<Player>() and transform.root work on every peer
+            
             PredictedObjectID? id = p.predictionManager.hierarchy.Create(
                 data.prefab,
                 p.transform.InverseTransformPoint(worldPos),
@@ -121,10 +120,7 @@ namespace Player
                 localPos = localPos, localRot = localRot, enqueuedAt = Time.unscaledTime
             });
         }
-
-        // Does nothing while the queue is empty. The part only exists on a client once a verified frame
-        // containing it arrives, so we retry until it does. Only the front is tried so every peer
-        // wires parts in the same order.
+        
         private void Update()
         {
             if (pending.Count == 0) return;
@@ -157,8 +153,7 @@ namespace Player
                 Debug.LogError($"[Attach] {part.name} needs AttachablePart and a Rigidbody");
                 return true;
             }
-
-            // same relative pose on every peer before the joint is created
+            
             part.transform.position = seg.TransformPoint(d.localPos);
             part.transform.rotation = seg.rotation * d.localRot;
             Physics.SyncTransforms();
@@ -188,7 +183,7 @@ namespace Player
             Transform endPoint = drag != null ? drag.endPoint : null;
             if (endPoint == null) return true;
 
-            ap.ConfigureHingeJoint(endPoint);                       // every peer, not only the owner
+            ap.ConfigureHingeJoint(endPoint);                      
             p.GetComponent<WormPhysics>().IgnorePartCollisionWithWorm(part, segRb.transform);
             return true;
         }
@@ -211,8 +206,7 @@ namespace Player
         #endregion
 
         #region Removing / clearing
-
-        // Same name and signature as before so existing callers keep working.
+        
         public void DestroyPart(GameObject part)
         {
             if (part == null) return;
@@ -220,9 +214,9 @@ namespace Player
             var p = GetComponent<Player>();
             p.attachedWormParts.Remove(part);
             if (p.predictionManager.hierarchy.TryGetId(part, out PredictedObjectID id))
-                DeletePartServerSide(id);        // a predicted object: delete through the hierarchy
+                DeletePartServerSide(id);        
             else
-                Destroy(part);                   // a local builder copy
+                Destroy(part);                  
         }
 
         [ServerRpc]
@@ -253,11 +247,9 @@ namespace Player
             foreach (GameObject attachedPart in GetComponent<Player>().attachedWormParts)
             {
                 if (attachedPart == null) continue;
-
-                Debug.Log($"ReactivateAttachedParts: part instanceID={attachedPart.GetInstanceID()} name={attachedPart.name}");
+                
                 attachedPart.SetActive(true);
-
-                // every peer owns a joint for this part now, so every peer resets it
+                
                 yield return StartCoroutine(attachedPart.GetComponent<AttachablePart>().ResetJoint());
             }
 
@@ -267,13 +259,9 @@ namespace Player
         public void AddAlreadyAttachedParts()
         {
             if (!isOwner) return;
-
-            Debug.Log("adding already attached parts, LocalPlayer owner: " + LocalPlayer.Instance.owner);
-
             foreach (GameObject part in new List<GameObject>(LocalPlayer.Instance.attachedWormParts))
             {
                 if (part == null) continue;
-                Debug.Log("adding already attached part " + part.name);
                 AddAlreadyAttachedPart(part);
             }
 
@@ -312,8 +300,7 @@ namespace Player
                 Debug.LogWarning($"Prefab reference is null for {part.name}");
                 return;
             }
-
-            // Check for LegPart component directly
+            
             LegPart legPart = part.GetComponent<LegPart>();
             if (legPart != null)
             {

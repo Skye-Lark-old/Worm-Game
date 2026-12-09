@@ -85,8 +85,6 @@ namespace Player.PlayerStates
             
             GetComponent<PlayerHelpers>().DisablePlayerForDeath();
             CreateDeadParts();
-            
-            //player.playerSpawning.TryToRespawn();
         }
         
         #endregion
