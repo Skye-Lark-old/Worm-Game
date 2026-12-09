@@ -3,7 +3,6 @@ using CreatureParts;
 using PurrNet.Prediction;
 using PurrNet.Prediction.StateMachine;
 using UnityEngine;
-using WormLeague;
 
 namespace Player.PlayerStates
 {
@@ -18,8 +17,16 @@ namespace Player.PlayerStates
             Jumping,
             Moving
         }
-        
+
+        #region Events
+
         public event Action OnWormHeadbutLaunch;
+        public event Action OnWormHeadbutCharge;
+        public event Action OnWormJump;
+        public event Action OnWormMoveForwardStart;
+        public event Action OnWormMoveForwardEnd;
+
+        #endregion
         
         public WormMovementState wormMovementState = WormMovementState.Idle;
         
@@ -107,7 +114,7 @@ namespace Player.PlayerStates
 
             wormMovementState = WormMovementState.Attacking;
             currentState.AttackTimer = GameParameters.WormHeadbutTime;
-            //player.OnWormHeadbutCharge?.Invoke();
+            OnWormHeadbutCharge?.Invoke();
         }
         
         public void StartJump()
@@ -116,7 +123,7 @@ namespace Player.PlayerStates
 
             wormMovementState = WormMovementState.Jumping;
             
-            //OnWormJump?.Invoke();
+            OnWormJump?.Invoke();
         }
         
         public void StartWormMoving()
@@ -126,7 +133,7 @@ namespace Player.PlayerStates
                 wormMovementState = WormMovementState.Moving;
             }
 
-            //player.OnWormMoveForwardStart?.Invoke();
+            OnWormMoveForwardStart?.Invoke();
         }
         
         public void StopWormMoving()
@@ -135,7 +142,7 @@ namespace Player.PlayerStates
             {
                 wormMovementState = WormMovementState.Idle;
             }
-            //OnWormMoveForwardEnd?.Invoke();
+            OnWormMoveForwardEnd?.Invoke();
         }
         
         #endregion

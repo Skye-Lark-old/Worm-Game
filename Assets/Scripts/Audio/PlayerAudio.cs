@@ -26,16 +26,16 @@ namespace Audio
         {
             player = GetComponent<Player.Player>();
             
-            player.OnWormMoveForwardStart += OnWormForwardStart;
-            player.OnWormMoveForwardEnd += OnWormForwardEnd;
-            player.OnWormJump += OnWormJump;
-            player.OnWormHeadbutCharge += OnWormHeadbutCharge;
-            player.OnWormHeadbutLaunch += OnWormHeadbutLaunch;
+            player.playerAliveInGameState.OnWormMoveForwardStart += OnWormForwardStart;
+            player.playerAliveInGameState.OnWormMoveForwardEnd += OnWormForwardEnd;
+            player.playerAliveInGameState.OnWormJump += OnWormJump;
+            player.playerAliveInGameState.OnWormHeadbutCharge += OnWormHeadbutCharge;
+            player.playerAliveInGameState.OnWormHeadbutLaunch += OnWormHeadbutLaunch;
             player.OnWormHeadbutHitBall += OnWormHeadbutHitBall;
             player.OnWormHeadbutHitPlayer += OnWormHeadbutHitPlayer;
             player.OnWormHeadbutHitShell += OnWormHeadbutHitShell;
             player.OnWormHeadbutHitOther += OnWormHeadbutHitOther;
-            player.OnWormDeath += OnWormDeath;
+            player.playerDeadInGameState.OnWormDeath += OnWormDeath;
             
             GetComponent<PlayerSpawning>().OnWormRespawn += OnWormRespawn;
         }
@@ -44,17 +44,17 @@ namespace Audio
         {
             player = GetComponent<Player.Player>();
             
-            player.OnWormMoveForwardStart -= OnWormForwardStart;
-            player.OnWormMoveForwardEnd -= OnWormForwardEnd;
-            player.OnWormJump -= OnWormJump;
-            player.OnWormHeadbutCharge -= OnWormHeadbutCharge;
-            player.OnWormHeadbutLaunch -= OnWormHeadbutLaunch;
+            player.playerAliveInGameState.OnWormMoveForwardStart -= OnWormForwardStart;
+            player.playerAliveInGameState.OnWormMoveForwardEnd -= OnWormForwardEnd;
+            player.playerAliveInGameState.OnWormJump -= OnWormJump;
+            player.playerAliveInGameState.OnWormHeadbutCharge -= OnWormHeadbutCharge;
+            player.playerAliveInGameState.OnWormHeadbutLaunch -= OnWormHeadbutLaunch;
             player.OnWormHeadbutHitBall -= OnWormHeadbutHitBall;
             player.OnWormHeadbutHitPlayer -= OnWormHeadbutHitPlayer;
             player.OnWormHeadbutHitShell -= OnWormHeadbutHitShell;
             player.OnWormHeadbutHitOther -= OnWormHeadbutHitOther;
             
-            player.OnWormDeath -= OnWormDeath;
+            player.playerDeadInGameState.OnWormDeath -= OnWormDeath;
             
             GetComponent<PlayerSpawning>().OnWormRespawn -= OnWormRespawn;
         }

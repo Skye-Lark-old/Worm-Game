@@ -1,3 +1,4 @@
+using System;
 using CreatureBuilder;
 using CreatureParts;
 using GameLoop;
@@ -14,26 +15,28 @@ namespace Player.PlayerStates
     {
         [SerializeField] private Player player;
         
+        public event Action OnWormDeath;
+        
         public struct State : IPredictedData<State>
         {
-            public DisposableList<PredictedObjectID> deadPartIds;
-            public float deadPartTimer;
+            public DisposableList<PredictedObjectID> DeadPartIds;
+            public float DeadPartTimer;
 
             public void Dispose()
             {
-                deadPartIds.Dispose();
+                DeadPartIds.Dispose();
             }
         }
 
         public override void Enter()
         {
-            currentState.deadPartIds = DisposableList<PredictedObjectID>.Create();
+            currentState.DeadPartIds = DisposableList<PredictedObjectID>.Create();
             OnPlayerDeath();
             HandleDeathObservers();
             
             CreateDeadParts();
                 
-            currentState.deadPartTimer = GameParameters.DeadPartDeleteTime;
+            currentState.DeadPartTimer = GameParameters.DeadPartDeleteTime;
 
             GetComponent<WormPhysics>().ToggleWormCollisions(false);
             GetComponent<WormPhysics>().ToggleWormKinematics(true);
@@ -41,17 +44,17 @@ namespace Player.PlayerStates
 
         protected override void StateSimulate(ref State state, float delta)
         {
-            if (state.deadPartIds.Count > 0)
+            if (state.DeadPartIds.Count > 0)
             {
-                state.deadPartTimer -= delta;
-                if (state.deadPartTimer <= 0f)
-                    DeleteDeadParts(state.deadPartIds);
+                state.DeadPartTimer -= delta;
+                if (state.DeadPartTimer <= 0f)
+                    DeleteDeadParts(state.DeadPartIds);
             }
         }
         
         public override void Exit()
         {
-            DeleteDeadParts(currentState.deadPartIds);
+            DeleteDeadParts(currentState.DeadPartIds);
             player.SwitchToState(player.playerAliveInGameState);
         }
         
@@ -62,7 +65,7 @@ namespace Player.PlayerStates
                 return;
             }
             
-            //OnWormDeath?.Invoke();
+            OnWormDeath?.Invoke();
             
             if (isOwner) player.currentState.Health = 0;
 
@@ -145,11 +148,11 @@ namespace Player.PlayerStates
 
         private void CreateDeadParts()
         {
-            player.wormHeadCopy = DuplicatePartForDeath(player.wormHead.gameObject, player.headPrefab, currentState.deadPartIds);
+            player.wormHeadCopy = DuplicatePartForDeath(player.wormHead.gameObject, player.headPrefab, currentState.DeadPartIds);
             foreach (Transform bodySegment in player.wormBodySegments)
-                DuplicatePartForDeath(bodySegment.gameObject, player.wormSegmentPrefab, currentState.deadPartIds);
+                DuplicatePartForDeath(bodySegment.gameObject, player.wormSegmentPrefab, currentState.DeadPartIds);
             foreach (GameObject attachedPart in player.attachedWormParts)
-                DuplicatePartForDeath(attachedPart, attachedPart.GetComponent<PartDragging>().partData.prefab, currentState.deadPartIds);
+                DuplicatePartForDeath(attachedPart, attachedPart.GetComponent<PartDragging>().partData.prefab, currentState.DeadPartIds);
         }
         
         private GameObject DuplicatePartForDeath(GameObject original, GameObject sourcePrefab, DisposableList<PredictedObjectID> deadIds)

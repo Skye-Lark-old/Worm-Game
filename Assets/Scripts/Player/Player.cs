@@ -21,20 +21,11 @@ namespace Player
         public event Action<Vector3> OnWormHeadbutHitBall;
         
         public event Action<string> OnPlayerTeamChanged;
-        public event Action OnWormMoveForwardStart;
-        public event Action OnWormMoveForwardEnd;
-        public event Action OnWormJump;
-        
-        public event Action OnWormHeadbutCharge;
-        
-        public event Action OnWormHeadbutLaunch;
         
         public event Action OnWormHeadbutHitPlayer;
         
         public event Action OnWormHeadbutHitShell;
         public event Action OnWormHeadbutHitOther;
-        
-        public event Action OnWormDeath;
         
         #endregion
         

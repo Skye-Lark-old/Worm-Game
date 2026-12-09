@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using CreatureBuilder;
 using GameLoop;
 using Graphics;
+using Player.PlayerStates;
 using PurrNet;
 using UnityEngine;
 using TMPro;
@@ -61,7 +62,7 @@ namespace Player
             CinemachineCore.CameraUpdatedEvent.AddListener(OnCinemachineUpdate);
             SceneManager.sceneLoaded += OnSceneLoaded;
 
-            GetComponent<Player>().OnWormDeath += OnPlayerDeath;
+            GetComponent<PlayerDeadInGameState>().OnWormDeath += OnPlayerDeath;
             GetComponent<PlayerSpawning>().OnWormRespawn += OnWormRespawn;
         }
 
@@ -73,7 +74,7 @@ namespace Player
             CinemachineCore.CameraUpdatedEvent.RemoveListener(OnCinemachineUpdate);
             SceneManager.sceneLoaded -= OnSceneLoaded;
 
-            GetComponent<Player>().OnWormDeath -= OnPlayerDeath;
+            GetComponent<PlayerDeadInGameState>().OnWormDeath -= OnPlayerDeath;
             GetComponent<PlayerSpawning>().OnWormRespawn -= OnWormRespawn;
         }
         
