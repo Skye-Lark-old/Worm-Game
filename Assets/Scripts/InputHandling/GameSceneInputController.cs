@@ -14,16 +14,16 @@ namespace InputHandling
                 Player.LocalPlayer.Instance?.GetComponent<PlayerAliveInGameState>().StopWormMoving();
         
             if (Input.GetKeyDown(KeyCode.Space))
-                Player.LocalPlayer.Instance?.GetComponent<PlayerAliveInGameState>().Jump();
+                Player.LocalPlayer.Instance?.GetComponent<PlayerAliveInGameState>().StartJump();
             
             if (Input.GetKeyDown(KeyCode.Mouse0))
-                Player.LocalPlayer.Instance?.GetComponent<PlayerAliveInGameState>().Attack();
+                Player.LocalPlayer.Instance?.GetComponent<PlayerAliveInGameState>().StartAttack();
         }
         
         public void HandleFixedUpdate()
         {
             if (Input.GetKey(KeyCode.W))
-                Player.LocalPlayer.Instance?.GetComponent<PlayerAliveInGameState>().MoveForward();
+                Player.LocalPlayer.Instance?.GetComponent<PlayerAliveInGameState>().StartWormMoving();
         }
     }
 }

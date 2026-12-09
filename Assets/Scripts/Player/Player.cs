@@ -162,7 +162,7 @@ namespace Player
             }
             else if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
             {
-                if (currentState.Health <= 0 && !IsInvincible)
+                if (state.Health <= 0 && !IsInvincible)
                 {
                     SwitchToState(playerDeadInGameState);
                 }
