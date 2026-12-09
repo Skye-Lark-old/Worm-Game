@@ -38,14 +38,14 @@ namespace GameEndScene
 
         private void ShowWinner()
         {
-            var players = PlayerRegister.Players.Values.OrderByDescending(p => p.score).ToList();
+            var players = PlayerRegister.Players.Values.OrderByDescending(p => p.Score).ToList();
             
             if (players.Count >= 1)
             {
-                gameFirstText.GetComponent<TextMeshProUGUI>().text = players[0].name;
+                gameFirstText.GetComponent<TextMeshProUGUI>().text = players[0].Name;
                 foreach (Player.Player player in FindObjectsByType<Player.Player>(FindObjectsSortMode.None)) //TODO: find a better way of doing this
                 {
-                    if (player.owner == players[0].playerID)
+                    if (player.owner == players[0].PlayerID)
                     {
                         Color color = player.gameObject.GetComponent<WormRenderer>().wormMaterial.color;
                         firstPlaceWorm.GetComponent<Image>().color = color;
@@ -55,13 +55,13 @@ namespace GameEndScene
 
             if (players.Count >= 2)
             {
-                gameSecondText.GetComponent<TextMeshProUGUI>().text = players[1].name;
+                gameSecondText.GetComponent<TextMeshProUGUI>().text = players[1].Name;
 
                 secondPlacePodium.SetActive(true);
                 
                 foreach (Player.Player player in FindObjectsByType<Player.Player>(FindObjectsSortMode.None)) //TODO: find a better way of doing this
                 {
-                    if (player.owner == players[1].playerID)
+                    if (player.owner == players[1].PlayerID)
                     {
                         Color color = player.gameObject.GetComponent<WormRenderer>().wormMaterial.color;
                         secondPlaceWorm.GetComponent<Image>().color = color;
@@ -76,13 +76,13 @@ namespace GameEndScene
             
             if (players.Count >= 3)
             {
-                gameThirdText.GetComponent<TextMeshProUGUI>().text = players[2].name;
+                gameThirdText.GetComponent<TextMeshProUGUI>().text = players[2].Name;
 
                 thirdPlacePodium.SetActive(true);
                 
                 foreach (Player.Player player in FindObjectsByType<Player.Player>(FindObjectsSortMode.None)) //TODO: find a better way of doing this
                 {
-                    if (player.owner == players[2].playerID)
+                    if (player.owner == players[2].PlayerID)
                     {
                         Color color = player.gameObject.GetComponent<WormRenderer>().wormMaterial.color;
                         thirdPlaceWorm.GetComponent<Image>().color = color;

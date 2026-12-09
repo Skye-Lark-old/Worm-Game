@@ -44,8 +44,8 @@ namespace GameLobby
         {
             Debug.Log("Game Lobby start method called");
             playerRegister = Network.instance.gameObject.GetOrAddComponent<PlayerRegister>();
-            PlayerRegister.OnPlayerRegisterChanged.AddListener(OnPlayerRegisterChanged);
-            PlayerRegister.OnPlayerRegistered.AddListener(OnPlayerRegistered);
+            PlayerRegister.PlayerRegisterChanged.AddListener(OnPlayerRegisterChanged);
+            PlayerRegister.PlayerRegistered.AddListener(OnPlayerRegistered);
 
             if (Player.LocalPlayer.Instance != null)
             {
@@ -115,8 +115,8 @@ namespace GameLobby
             PlayerRegister.PlayerData name;
             if (PlayerRegister.Players.ContainsKey(Network.instance.manager.localPlayer)) name = PlayerRegister.Players[Network.instance.manager.localPlayer];
             else name = new PlayerRegister.PlayerData();
-            name.name = Player.LocalPlayer.Instance.playerName;
-            name.playerID = Network.instance.manager.localPlayer;
+            name.Name = Player.LocalPlayer.Instance.playerName;
+            name.PlayerID = Network.instance.manager.localPlayer;
             if (Network.instance != null)
             {
                 Network.instance.manager.SendToServer<PlayerRegister.PlayerData>(name);
@@ -125,9 +125,9 @@ namespace GameLobby
 
         private void OnDestroy()
         {
-            PlayerRegister.OnPlayerRegisterChanged.RemoveListener(OnPlayerRegisterChanged);
+            PlayerRegister.PlayerRegisterChanged.RemoveListener(OnPlayerRegisterChanged);
             Player.LocalPlayer.OnLocalPlayerReady -= OnLocalPlayerReady; // safety cleanup
-            PlayerRegister.OnPlayerRegistered.RemoveListener(OnPlayerRegistered);
+            PlayerRegister.PlayerRegistered.RemoveListener(OnPlayerRegistered);
         }
         
         private void OnDisable()
@@ -161,9 +161,9 @@ namespace GameLobby
             Dictionary<int, PlayerID> taken = new Dictionary<int, PlayerID>();
             foreach (PlayerRegister.PlayerData player in PlayerRegister.Players.Values)
             {
-                if (player.colorIndex >= 0 && player.colorIndex < colorSelection.availableColors.Count)
+                if (player.ColorIndex >= 0 && player.ColorIndex < colorSelection.availableColors.Count)
                 {
-                    taken.Add(player.colorIndex, player.playerID);
+                    taken.Add(player.ColorIndex, player.PlayerID);
                 }
             }
             
@@ -202,17 +202,17 @@ namespace GameLobby
 
             foreach (KeyValuePair<PlayerID,PlayerRegister.PlayerData> player  in PlayerRegister.Players)
             {
-                if(player.Value.isDisconected)continue;
-                Debug.Log("Player register name: " + player.Value.name);
+                if(player.Value.IsDisconected)continue;
+                Debug.Log("Player register name: " + player.Value.Name);
 
                 foreach (Player.Player playerObject in FindObjectsByType<Player.Player>(FindObjectsSortMode.None))
                 {
-                    playerObject.SetPlayerNameFromLobby(player.Value.name, player.Key);
+                    playerObject.SetPlayerNameFromLobby(player.Value.Name, player.Key);
                 }
                 
                 GameObject textObject = Instantiate(playerUsernameTextPrefab, playerList.transform);
                 TextMeshProUGUI tmpText = textObject.GetComponent<TextMeshProUGUI>();
-                tmpText.text = player.Value.name;
+                tmpText.text = player.Value.Name;
             }
         }
         

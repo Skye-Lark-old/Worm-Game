@@ -74,8 +74,6 @@ namespace Player
         public readonly int WormSegmentCount = GameParameters.WormSegmentCount;
         public readonly float MaxPartDistance = GameParameters.SegmentMaxPartDistance;
         
-        public Material deadBodyPartMaterial;
-        
         public PredictedStateMachine stateMachine;
         [SerializeField] public PlayerNotBuiltState playerNotBuiltState;
         [SerializeField] public PlayerInLobbyState playerInLobbyState;
@@ -278,7 +276,6 @@ namespace Player
         public void SetColor(Material bodyMaterial, Material headMaterial, Material deadMaterial)
         {
             wormHead.GetComponent<WormHead>().SetMaterial(headMaterial);
-            deadBodyPartMaterial = deadMaterial;
 
             foreach (GameObject wormSegment in wormPartsInInventory)
             {

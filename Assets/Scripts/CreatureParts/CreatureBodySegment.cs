@@ -1,4 +1,3 @@
-using System.Collections;
 using Unity.VisualScripting;
 using UnityEngine;
 
@@ -70,11 +69,11 @@ namespace CreatureParts
             return wormPart.GetComponent<Rigidbody>();
         }
 
-        public new void SetMaterial(Material material)
+        public void SetMaterial(Material material)
         {
-            foreach (MeshRenderer renderer in GetComponentsInChildren<MeshRenderer>())
+            foreach (MeshRenderer meshRenderer in GetComponentsInChildren<MeshRenderer>())
             {
-                renderer.material = material;
+                meshRenderer.material = material;
             }
         }
         

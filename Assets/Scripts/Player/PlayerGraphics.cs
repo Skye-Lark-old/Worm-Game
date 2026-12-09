@@ -1,14 +1,10 @@
 using System.Collections;
-using System.Collections.Generic;
-using CreatureBuilder;
 using GameLoop;
 using Graphics;
 using Player.PlayerStates;
-using PurrNet;
 using UnityEngine;
 using TMPro;
 using Unity.Cinemachine;
-using Unity.VisualScripting;
 using UnityEngine.SceneManagement;
 
 namespace Player
@@ -29,8 +25,6 @@ namespace Player
         
         void Start()
         {
-            //SceneManager.sceneLoaded += OnSceneLoaded;
-            
             screenShakeImpulseSource = gameObject.GetComponent<CinemachineImpulseSource>();
             if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
             {

@@ -24,9 +24,9 @@ namespace WormLeague
         {
             DisplayTitleScreen();
 
-            if (PlayerRegister.Instance != null)
+            if (PlayerRegister.instance != null)
             {
-                PlayerRegister.OnPlayerRegisterChanged.AddListener(UpdateUI);
+                PlayerRegister.PlayerRegisterChanged.AddListener(UpdateUI);
             }
             UpdateUI(new PlayerID(), false);
         }
@@ -40,10 +40,10 @@ namespace WormLeague
             PlayerID thisPlayer = Network.instance.manager.localPlayer;
             
             if (!PlayerRegister.Players.ContainsKey(thisPlayer)) return;
-            if(PlayerRegister.Players[thisPlayer].team == 0 || !String.IsNullOrEmpty(team)) return;
+            if(PlayerRegister.Players[thisPlayer].Team == 0 || !String.IsNullOrEmpty(team)) return;
             
-            if(PlayerRegister.Players[thisPlayer].team==PlayerRegister.Team.Red)SetTeam("red");
-            else if(PlayerRegister.Players[thisPlayer].team==PlayerRegister.Team.Blue)SetTeam("blue");
+            if(PlayerRegister.Players[thisPlayer].Team==PlayerRegister.Team.Red)SetTeam("red");
+            else if(PlayerRegister.Players[thisPlayer].Team==PlayerRegister.Team.Blue)SetTeam("blue");
             DisplayTitleScreen();
             
             

@@ -79,7 +79,7 @@ namespace GameLobby
             selectColorButtonColor.color = availableColors[colorIndex].headMaterial.color;
 
             PlayerRegister.PlayerData player = PlayerRegister.Players[Network.instance.manager.localPlayer];
-            player.colorIndex = colorIndex;
+            player.ColorIndex = colorIndex;
             Network.instance.manager.SendToServer(player);
             GetComponent<GameLobby>().CloseColorSelectionPanel();
         }

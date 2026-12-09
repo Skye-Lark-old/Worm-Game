@@ -41,7 +41,7 @@ namespace multiplayer
             if (message == "") return;
     
             string playerName = PlayerRegister.Players.ContainsKey(playerID) 
-                ? PlayerRegister.Players[playerID].name 
+                ? PlayerRegister.Players[playerID].Name 
                 : "Unknown";
     
             string finalMessage = "<" + playerName + "> " + message;

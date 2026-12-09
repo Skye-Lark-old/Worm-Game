@@ -58,14 +58,14 @@ namespace GameEndScene
         private void AssignSortedPositions(List<LeaderboardEntryUI> entries, List<PlayerRegister.PlayerData> players)
         {
             var sortedPlayers = players
-                .OrderByDescending(p => p.score)
+                .OrderByDescending(p => p.Score)
                 .ToList();
 
             for (int i = 0; i < sortedPlayers.Count; i++)
             {
                 var sortedPlayer = sortedPlayers[i];
 
-                var entry = entries.Find(e => e.PlayerData.name == sortedPlayer.name);
+                var entry = entries.Find(e => e.PlayerData.Name == sortedPlayer.Name);
 
                 if (entry != null)
                 {

@@ -47,8 +47,6 @@ namespace WormLeague
     
         void Start()
         {
-            Debug.Log("worm league starting");
-
             if (LoadingScreenManager.instance != null)
             {
                 LoadingScreenManager.LoadingScreenForSelf(false);
@@ -90,7 +88,7 @@ namespace WormLeague
             public Quaternion rotation;
         }
 
-        public struct SpawnPointRequest : IPackedAuto { public bool unused; }
+        public struct SpawnPointRequest : IPackedAuto { public bool Unused; }
 
         private readonly Dictionary<PlayerID, (Vector3 pos, Quaternion rot)> assignedSpawns = new();
 
@@ -152,18 +150,18 @@ namespace WormLeague
             if (team == "blue" || team == "red")
             {
                 WormLeagueUI.GoalScoredPacket packet;
-                packet.playerName = scoringPlayer.name;
+                packet.playerName = scoringPlayer.Name;
                 packet.goalName = team == "blue" ? "red" : "blue";
                 manager.SendToAll(packet);
             }
 
             b.Reset();
 
-            if (string.IsNullOrEmpty(scoringPlayer.name))
-                scoringPlayer.name = $"Player {scorer.playerID}";
+            if (string.IsNullOrEmpty(scoringPlayer.Name))
+                scoringPlayer.Name = $"Player {scorer.playerID}";
 
-            scoringPlayer.playerID = scorer.playerID;
-            scoringPlayer.score += 1;
+            scoringPlayer.PlayerID = scorer.playerID;
+            scoringPlayer.Score += 1;
 
             PlayerRegister.Players[scorer.playerID] = scoringPlayer;
             manager.SendToAll(scoringPlayer);
@@ -175,8 +173,8 @@ namespace WormLeague
                 foreach (PlayerID player in teamRed)
                 {
                     PlayerRegister.PlayerData playerData = PlayerRegister.Players[player];
-                    playerData.score += 10;
-                    PlayerRegister.Players[playerData.playerID] = playerData;
+                    playerData.Score += 10;
+                    PlayerRegister.Players[playerData.PlayerID] = playerData;
                     Network.instance.manager.SendToAll(playerData);
                     
                     
@@ -187,8 +185,8 @@ namespace WormLeague
                 foreach (PlayerID player in teamBlue)
                 {
                     PlayerRegister.PlayerData playerData = PlayerRegister.Players[player];
-                    playerData.score += 10;
-                    PlayerRegister.Players[playerData.playerID] = playerData;
+                    playerData.Score += 10;
+                    PlayerRegister.Players[playerData.PlayerID] = playerData;
                     Network.instance.manager.SendToAll(playerData);
                     
                 }
@@ -199,8 +197,8 @@ namespace WormLeague
                 {
                     if(!PlayerRegister.Players.TryGetValue(player, out var playerData))continue;
                     
-                    playerData.score += 5;
-                    PlayerRegister.Players[playerData.playerID] = playerData;
+                    playerData.Score += 5;
+                    PlayerRegister.Players[playerData.PlayerID] = playerData;
                     Network.instance.manager.SendToAll(playerData);
                     
                 }
@@ -208,8 +206,8 @@ namespace WormLeague
                 {
                     if(!PlayerRegister.Players.TryGetValue(player, out var playerData))continue;
                     
-                    playerData.score += 5;
-                    PlayerRegister.Players[playerData.playerID] = playerData;
+                    playerData.Score += 5;
+                    PlayerRegister.Players[playerData.PlayerID] = playerData;
                     Network.instance.manager.SendToAll(playerData);
                     
                 }
@@ -232,11 +230,10 @@ namespace WormLeague
                 Debug.LogError("[WormLeague] ball create failed (is the prefab in the PredictedPrefabs list?)");
                 return;
             }
-            Debug.Log($"[WormLeague] ball spawned, id={ballId}");
             
             GetBall(); 
-            if (ball == null)
-                Debug.LogError("[WormLeague] spawned ball has no Ball component. Check that Ball.Start() isn't destroying itself.");
+            
+            if (ball == null) Debug.LogError("[WormLeague] spawned ball has no Ball component. Check that Ball.Start() isn't destroying itself.");
         }
         
         private bool IsServerNow => NetworkManager.main != null && NetworkManager.main.isServer;
@@ -252,13 +249,6 @@ namespace WormLeague
         }
 
         private static int pointer;
-
-        private static int[] riggedList = new[]
-        {
-            1, 2, 1, 2,
-            1, 1, 2, 2,
-            2, 2, 1, 1
-        };
         
         private void OnSpawnPointRequest(PlayerID sender, SpawnPointRequest req, bool asServer)
         {
@@ -280,23 +270,17 @@ namespace WormLeague
         {
             if(!isServer||!isHost) return;
             
-            List<Player.Player> playerObjects = new List<Player.Player>(FindObjectsByType<Player.Player>(FindObjectsSortMode.None));
-
             //currently this always assigns the first random player to team red, so worm is always red with 1 player
             List<PlayerID> players = new List<PlayerID>(PlayerRegister.Players.Keys.AsReadOnlyList());
             while (players.Count > 0)
             {
                 int random =  Random.Range(0, players.Count);
                 teamRed.Add(players[random]);
-
                 {
                     PlayerRegister.PlayerData playerData = PlayerRegister.Players[players[random]];
-                    playerData.team = PlayerRegister.Team.Red;
+                    playerData.Team = PlayerRegister.Team.Red;
                     //PlayerRegister.Players[players[random]] = playerData;
                     Network.instance.manager.SendToServer<PlayerRegister.PlayerData>(playerData);
-                    
-                    
-                    print(playerData.name +" is on "+playerData.team);
                 }
 
                 players.RemoveAt(random);
@@ -304,31 +288,18 @@ namespace WormLeague
                 {
                     random =  Random.Range(0, players.Count);
                     teamBlue.Add(players[random]);
-                    
                     {
                         PlayerRegister.PlayerData playerData = PlayerRegister.Players[players[random]];
-                        playerData.team = PlayerRegister.Team.Blue;
+                        playerData.Team = PlayerRegister.Team.Blue;
                         //PlayerRegister.Players[players[random]] = playerData;
                         Network.instance.manager.SendToServer<PlayerRegister.PlayerData>(playerData);
-                        print(playerData.name +" is on "+playerData.team);
+                        print(playerData.Name +" is on "+playerData.Team);
                     }
                     
                     players.RemoveAt(random);
                 }
             }
             
-        }
-
-        private IEnumerator Ddebug()
-        {
-            while (true)
-            {
-                yield return new WaitForSeconds(1);
-                PlayerRegister.PlayerData playerData = new PlayerRegister.PlayerData();
-                playerData.name = "DEBUG PLS WORK";
-                Network.instance.manager.SendToServer<PlayerRegister.PlayerData>(playerData);
-                
-            }
         }
         
         private void AssignPlayerSpawnPoints()
@@ -337,10 +308,8 @@ namespace WormLeague
             if (!isServer) return;
             
             List<Player.Player> playerObjects = new List<Player.Player>(FindObjectsByType<Player.Player>(FindObjectsSortMode.None));
-            Debug.Log("Assigning spawnpoint to player as server");
 
             List<PlayerID> teamRedCopy = new List<PlayerID>(teamRed);
-            Debug.Log($"redcopy length: {teamRedCopy.Count}");
             foreach(GameObject redSpawnPoint in redSpawnPoints)
             {
                 if (teamRedCopy.Count == 0) break;
@@ -349,7 +318,6 @@ namespace WormLeague
                 PlayerID randomPlayer = teamRedCopy[random];
                 teamRedCopy.RemoveAt(random);
                 
-                Debug.Log($"assigning {redSpawnPoint} to {randomPlayer}");
                 foreach (Player.Player player in playerObjects)
                 {
                     if (player.owner == randomPlayer)
@@ -381,7 +349,6 @@ namespace WormLeague
         private void AssignSpawn(PlayerID id, Player.Player player, GameObject point)
         {
             player.GetComponent<PlayerSpawning>().SetSpawnPoint(point); 
-            Debug.Log($"[Spawn assign] player={id} point='{point.name}' scene='{point.scene.name}' pos={point.transform.position} rot={point.transform.rotation.eulerAngles}", point);
             assignedSpawns[id] = (point.transform.position, point.transform.rotation);
             NetworkManager.main.SendToAll(new SpawnPointPacket
                 { player = id, position = point.transform.position, rotation = point.transform.rotation });

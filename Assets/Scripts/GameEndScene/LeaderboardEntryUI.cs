@@ -32,23 +32,23 @@ namespace GameEndScene
         public void SetData(PlayerRegister.PlayerData data)
         {
             PlayerData = data;
-            usernameText.text = data.name;
+            usernameText.text = data.Name;
 
             foreach (Player.Player player in FindObjectsByType<Player.Player>(FindObjectsSortMode.None))
             {
-                if (player.owner == data.playerID)
+                if (player.owner == data.PlayerID)
                 {
                     Color color = player.gameObject.GetComponent<WormRenderer>().wormMaterial.color;
                     background.color = color;
                     iconBackground.color = color;
                 }
             }
-            int startScore = ScoreManager.instance.GetPreviousScore(data.name);
+            int startScore = ScoreManager.instance.GetPreviousScore(data.Name);
 
             StopAllCoroutines();
-            StartCoroutine(CountUp(startScore, data.score));
+            StartCoroutine(CountUp(startScore, data.Score));
 
-            ScoreManager.instance.SetScore(data.name, data.score);
+            ScoreManager.instance.SetScore(data.Name, data.Score);
         }
 
         public void SetTargetPosition(Vector2 pos)

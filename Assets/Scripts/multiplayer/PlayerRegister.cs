@@ -16,11 +16,11 @@ namespace multiplayer
         #region public variables
         
         public static readonly Dictionary<PlayerID, PlayerData> Players = new();
-        public static readonly UnityEvent<PlayerID, bool> OnPlayerRegisterChanged = new();
-        public static readonly UnityEvent OnPlayerRegistered = new();
+        public static readonly UnityEvent<PlayerID, bool> PlayerRegisterChanged = new();
+        public static readonly UnityEvent PlayerRegistered = new();
         public static NetworkManager Manager { get; private set; }
 
-        public static PlayerRegister Instance;
+        public static PlayerRegister instance;
         
         #endregion
         
@@ -33,24 +33,24 @@ namespace multiplayer
     
         public struct PlayerData : IPackedAuto
         {
-            public string name;
-            public PlayerID playerID;
-            public int colorIndex;
-            public ushort score;
-            public Team team;
-            public bool isDisconected;
+            public string Name;
+            public PlayerID PlayerID;
+            public int ColorIndex;
+            public ushort Score;
+            public Team Team;
+            public bool IsDisconected;
         }
         
         #region built in methods
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
+            if (instance != null && instance != this)
             {
                 Destroy(gameObject);   
                 return;
             }
-            Instance = this;
+            instance = this;
             DontDestroyOnLoad(gameObject);
         }
         
@@ -67,9 +67,9 @@ namespace multiplayer
     
         private void OnDestroy()
         {
-            if (Instance == this)
+            if (instance == this)
             {
-                Instance = null;
+                instance = null;
                 Players.Clear();       
             }
         }
@@ -80,23 +80,21 @@ namespace multiplayer
         
         public static void RemoveClient(PlayerID playerID, bool _)
         {
-            Debug.Log("Delisting client: "+playerID.id.value);
             PlayerData playerData = Players[playerID];
-            playerData.isDisconected = true;
+            playerData.IsDisconected = true;
             Players[playerID] = playerData;
         
-            OnPlayerRegisterChanged.Invoke(playerID,false);
+            PlayerRegisterChanged.Invoke(playerID,false);
         }
     
         public static void RegisterClient(PlayerID playerID, bool firstJoin, bool _)
         {
-            Debug.Log("Registering client: "+playerID.id.value);
-            if(!Players.ContainsKey(playerID)) Players[playerID] = new PlayerData { colorIndex = -1, playerID = playerID };
+            if(!Players.ContainsKey(playerID)) Players[playerID] = new PlayerData { ColorIndex = -1, PlayerID = playerID };
             PlayerData playerData = Players[playerID];
-            playerData.isDisconected = false;
+            playerData.IsDisconected = false;
             Players[playerID] = playerData;
     
-            OnPlayerRegistered?.Invoke();
+            PlayerRegistered?.Invoke();
         }
         
         public static void ResetRegister()
@@ -125,7 +123,7 @@ namespace multiplayer
             foreach (PlayerID key in keys)
             {
                 PlayerData playerData = Players[key];
-                playerData.team = Team.None;
+                playerData.Team = Team.None;
                 Players[key] = playerData;
             }
 
@@ -157,7 +155,7 @@ namespace multiplayer
             List<string> takenNames = new List<string>();
             foreach (PlayerData player in Players.Values)
             {
-                takenNames.Add(player.name);
+                takenNames.Add(player.Name);
             }
         
             newName ??= "Player";
@@ -173,25 +171,25 @@ namespace multiplayer
         
         private void OnPlayerDataRequest(PlayerID playerID, PlayerData player, bool asServer)
         {
-            if (String.IsNullOrEmpty(player.name))
+            if (String.IsNullOrEmpty(player.Name))
             {
                 Debug.LogWarning("Player packet recived with no name!");
             }
-            if (player.score != 0)
+            if (player.Score != 0)
             {
-                Debug.LogWarning("Score found! "+player.score+" "+player.name);
+                Debug.LogWarning("Score found! "+player.Score+" "+player.Name);
             }
             if (asServer)
             {
-                bool isUpdate = Players.ContainsKey(player.playerID) && !string.IsNullOrEmpty(Players[player.playerID].name);
+                bool isUpdate = Players.ContainsKey(player.PlayerID) && !string.IsNullOrEmpty(Players[player.PlayerID].Name);
 
                 if (!isUpdate)
                 {
-                    RejoinLogic(player.playerID, player.name);
-                    player.name = FixUserName(player.name);
+                    RejoinLogic(player.PlayerID, player.Name);
+                    player.Name = FixUserName(player.Name);
                 }
                 
-                RegisterPlayerData(player, player.playerID);
+                RegisterPlayerData(player, player.PlayerID);
                 
                 foreach (var existingPlayer in Players)
                 {
@@ -200,15 +198,15 @@ namespace multiplayer
             }
             else
             {
-                RegisterPlayerData(player, player.playerID);
+                RegisterPlayerData(player, player.PlayerID);
             }
         }
 
         private void RegisterPlayerData(PlayerData player, PlayerID playerID)
         {
-            Players[player.playerID] = player;
+            Players[player.PlayerID] = player;
             ColorUpdate(player);
-            OnPlayerRegisterChanged.Invoke(playerID, true);
+            PlayerRegisterChanged.Invoke(playerID, true);
         }
         
         private static void RejoinLogic(PlayerID playerID, string newName)
@@ -217,11 +215,11 @@ namespace multiplayer
             for(int i = 0; i < playerValues.Count; i++)
             {
             
-                if(!playerValues[i].Value.isDisconected) continue;
-                if (playerValues[i].Value.name == newName)
+                if(!playerValues[i].Value.IsDisconected) continue;
+                if (playerValues[i].Value.Name == newName)
                 {
                     Players[playerID] = playerValues[i].Value;
-                    Players.Remove(playerValues[i].Value.playerID);
+                    Players.Remove(playerValues[i].Value.PlayerID);
                 }
             }
         }
@@ -229,25 +227,25 @@ namespace multiplayer
         private void ColorUpdate(PlayerData data)
         {
             
-            Player.Player targetPlayer = FindPlayerByID(data.playerID);
+            Player.Player targetPlayer = FindPlayerByID(data.PlayerID);
             if (targetPlayer == null)
             {
-                Debug.LogWarning($"OnColorUpdate: could not find Player object for {data.playerID}");
+                Debug.LogWarning($"OnColorUpdate: could not find Player object for {data.PlayerID}");
                 return;
             }
 
             ColorSelection colorSelection = FindFirstObjectByType<ColorSelection>();
-            if (colorSelection == null || data.colorIndex < 0 || data.colorIndex >= colorSelection.availableColors.Count)
+            if (colorSelection == null || data.ColorIndex < 0 || data.ColorIndex >= colorSelection.availableColors.Count)
                 return;
 
-            targetPlayer.SetColor(colorSelection.availableColors[data.colorIndex].bodyMaterial, colorSelection.availableColors[data.colorIndex].headMaterial, colorSelection.availableColors[data.colorIndex].deadMaterial);
+            targetPlayer.SetColor(colorSelection.availableColors[data.ColorIndex].bodyMaterial, colorSelection.availableColors[data.ColorIndex].headMaterial, colorSelection.availableColors[data.ColorIndex].deadMaterial);
             
             Dictionary<int, PlayerID> taken = new Dictionary<int, PlayerID>();
             foreach (PlayerRegister.PlayerData player in PlayerRegister.Players.Values)
             {
-                if (player.colorIndex >= 0 && player.colorIndex < colorSelection.availableColors.Count)
+                if (player.ColorIndex >= 0 && player.ColorIndex < colorSelection.availableColors.Count)
                 {
-                    taken.Add(player.colorIndex, player.playerID);
+                    taken.Add(player.ColorIndex, player.PlayerID);
                 }
             }
             
