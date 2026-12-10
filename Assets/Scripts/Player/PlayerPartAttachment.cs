@@ -18,6 +18,8 @@ namespace Player
             public Vector3 LocalPos;
             public Quaternion LocalRot;
             public float EnqueuedAt;
+            public Vector3 AttachPos;
+            public Quaternion AttachRot;
         }
         private readonly Queue<PendingPart> pending = new Queue<PendingPart>();
 
@@ -72,11 +74,12 @@ namespace Player
             Vector3 localPos = attachedSegment.transform.InverseTransformPoint(attachablePart.attachmentPosition);
             Quaternion localRot = Quaternion.Inverse(attachedSegment.transform.rotation) * attachablePart.attachmentRotation;
 
-            AddAttachedPartServerSide(partId, segmentIndex, localPos, localRot);
+            AddAttachedPartServerSide(partId, segmentIndex, localPos, localRot,
+                attachablePart.attachmentPosition, attachablePart.attachmentRotation);
         }
 
         [ServerRpc]
-        public void AddAttachedPartServerSide(int partId, int segmentIndex, Vector3 localPos, Quaternion localRot)
+        public void AddAttachedPartServerSide(int partId, int segmentIndex, Vector3 localPos, Quaternion localRot, Vector3 attachPos, Quaternion attachRot)
         {
             var p = GetComponent<Player>();
             if (!PartRegistry.TryGet(partId, out CreaturePartData data))
@@ -105,16 +108,18 @@ namespace Player
                 return;
             }
 
-            AddAttachedPartForClients(id.Value, partId, segmentIndex, localPos, localRot);
+            AddAttachedPartForClients(id.Value, partId, segmentIndex, localPos, localRot, attachPos, attachRot);
         }
 
         [ObserversRpc(runLocally: true)]
-        public void AddAttachedPartForClients(PredictedObjectID partObjectId, int partId, int segmentIndex, Vector3 localPos, Quaternion localRot)
+        public void AddAttachedPartForClients(PredictedObjectID partObjectId, int partId, int segmentIndex, Vector3 localPos, Quaternion localRot, Vector3 attachPos, Quaternion attachRot)
         {
             pending.Enqueue(new PendingPart
             {
                 ID = partObjectId, PartId = partId, SegmentIndex = segmentIndex,
-                LocalPos = localPos, LocalRot = localRot, EnqueuedAt = Time.unscaledTime
+                LocalPos = localPos, LocalRot = localRot, 
+                AttachPos = attachPos, AttachRot = attachRot,
+                EnqueuedAt = Time.unscaledTime
             });
         }
         
@@ -156,8 +161,8 @@ namespace Player
             Physics.SyncTransforms();
 
             ap.attachedSegmentRigidbody = segRb;
-            ap.attachmentPosition = part.transform.position;
-            ap.attachmentRotation = part.transform.rotation;
+            ap.attachmentPosition = d.AttachPos;
+            ap.attachmentRotation = d.AttachRot;
             ap.SetLocalOffsets(d.LocalPos, d.LocalRot);
 
             p.attachedWormParts.Add(part);
