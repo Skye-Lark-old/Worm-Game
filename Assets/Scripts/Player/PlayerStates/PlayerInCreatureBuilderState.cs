@@ -4,9 +4,9 @@ using UnityEngine;
 
 namespace Player.PlayerStates
 {
-    public class PlayerStaticState : PredictedStateNode<PlayerStaticState.State>
+    public class PlayerInCreatureBuilderState : PredictedStateNode<PlayerInCreatureBuilderState.State>
     {
-        //This state is primarily used for creature builder, though is reused for the part selection and end screen scenes since we do not care about the worm object in those
+        //This state is primarily used for creature builder
         [SerializeField] private Player player;
         
         public struct State : IPredictedData<State>

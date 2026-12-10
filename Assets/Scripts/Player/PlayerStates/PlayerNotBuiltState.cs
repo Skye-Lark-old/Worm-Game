@@ -69,7 +69,7 @@ namespace Player.PlayerStates
             }
             else if ((SceneManager.GetActiveScene().name == "PartSelectionScene") || (SceneManager.GetActiveScene().name == "CreatureBuildingScene" || (SceneManager.GetActiveScene().name == "GameEndScene")))
             {
-                player.stateMachine.SetState(player.playerStaticState);
+                player.stateMachine.SetState(player.playerInCreatureBuilderState);
             }
             else if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
             {

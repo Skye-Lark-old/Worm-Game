@@ -10,14 +10,6 @@ namespace Player.PlayerStates
     public class PlayerAliveInGameState : PredictedStateNode<PlayerAliveInGameState.Input, PlayerAliveInGameState.State>
     {
         //these could be further split into individual states if necessary
-        public enum WormMovementState
-        {
-            Idle,
-            Attacking,
-            InAttackCooldown,
-            Jumping,
-            Moving
-        }
 
         #region Events
         
@@ -29,21 +21,26 @@ namespace Player.PlayerStates
 
         #endregion
         
-        public WormMovementState wormMovementState = WormMovementState.Idle;
-        
+        public bool IsAttacking => currentState.AttackChargeTimer > 0f || currentState.AttackCooldownTimer > 0f;
+
+        private Input pendingInput;
         private Player player;
         private WormForwardMovement wormForwardMovement;
         
         public struct Input : IPredictedData
         {
             public Vector3 LookForward;
+            public bool MoveForward;
+            public bool Attack;
+            public bool Jump;
             public void Dispose() {}
         }
         
         public struct State : IPredictedData<State>
         {
-            public WormMovementState WormMovementState;
-            public float AttackTimer;
+            public float AttackChargeTimer;
+            public float AttackCooldownTimer;
+            public bool wasMoving;
             public void Dispose() {}
         }
         
@@ -70,13 +67,20 @@ namespace Player.PlayerStates
             }
             
             player.currentState.Health = GameParameters.DefaultPlayerHealth;
-            currentState.WormMovementState = WormMovementState.Idle;
-            currentState.AttackTimer = 0f;
+            currentState.AttackChargeTimer = 0f;
         }
 
         protected override void UpdateInput(ref Input input)
         {
-            if (player.thirdPersonCamera != null) input.LookForward = player.thirdPersonCamera.transform.forward;
+            input.MoveForward = pendingInput.MoveForward;
+            input.Attack |= pendingInput.Attack;        
+            input.Jump |= pendingInput.Jump;
+            pendingInput.Attack = pendingInput.Jump = false;
+            
+            if (player.thirdPersonCamera != null)
+            {
+                input.LookForward = player.thirdPersonCamera.transform.forward;
+            }
         }
         
         protected override void Simulate(Input input, ref State state, float delta) { } //required by input
@@ -84,27 +88,31 @@ namespace Player.PlayerStates
         protected override void StateSimulate(in Input input, ref State state, float delta)
         {
             player.currentState.Health = Mathf.Min(player.currentState.Health + GameParameters.PlayerHealthRegen, player.maxPlayerHealth);
-            
             player.SetWormGrounding();
             
-            if (wormMovementState == WormMovementState.Attacking)
+            if (state.AttackChargeTimer > 0f || (input.Attack && player.IsWormGrounded))
             {
                 Attack(ref state, delta);
             }
-            else if (wormMovementState == WormMovementState.InAttackCooldown)
+            else if (state.AttackCooldownTimer > 0f)
             {
                 AttackCooldown(ref state, delta);
             }
-            else if (wormMovementState == WormMovementState.Jumping)
+            else if (input.Jump && player.IsWormGrounded)
             {
                 Jump();
             }
-            else if (wormMovementState == WormMovementState.Moving)
+            else if (input.MoveForward)
             {
                 MoveForward(input, delta);
             }
             
-            state.WormMovementState = wormMovementState;
+            if (input.MoveForward != state.wasMoving) //this needs to be stored in state so the events can be fired for all players
+            {
+                state.wasMoving = input.MoveForward;
+                if (input.MoveForward) OnWormMoveForwardStart?.Invoke();
+                else OnWormMoveForwardEnd?.Invoke();
+            }
             
             base.StateSimulate(input, ref state, delta);
         }
@@ -118,42 +126,11 @@ namespace Player.PlayerStates
         
         #region Public Methods
         
-        public void StartAttack()
-        {
-            if (!player.IsWormGrounded || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown) return;
+        public void StartWormMoving() => pendingInput.MoveForward = true;
+        public void StopWormMoving()  => pendingInput.MoveForward = false;
+        public void StartAttack()     => pendingInput.Attack = true;
+        public void StartJump()       => pendingInput.Jump = true;
 
-            wormMovementState = WormMovementState.Attacking;
-            currentState.AttackTimer = GameParameters.WormHeadbutTime;
-            OnWormHeadbutCharge?.Invoke();
-        }
-        
-        public void StartJump()
-        {
-            if (!player.IsWormGrounded || wormMovementState == WormMovementState.Attacking || wormMovementState == WormMovementState.InAttackCooldown) return;
-
-            wormMovementState = WormMovementState.Jumping;
-            
-            OnWormJump?.Invoke();
-        }
-        
-        public void StartWormMoving()
-        {
-            if (currentState.WormMovementState == WormMovementState.Idle)
-            {
-                wormMovementState = WormMovementState.Moving;
-            }
-
-            OnWormMoveForwardStart?.Invoke();
-        }
-        
-        public void StopWormMoving()
-        {
-            if (currentState.WormMovementState == WormMovementState.Moving)
-            {
-                wormMovementState = WormMovementState.Idle;
-            }
-            OnWormMoveForwardEnd?.Invoke();
-        }
         
         #endregion
 
@@ -161,22 +138,26 @@ namespace Player.PlayerStates
 
         private void Attack(ref State state, float delta)
         {
-            player.wormHeadBut.ReadyHeadbut();
-            state.AttackTimer -= delta;
-            if (state.AttackTimer <= 0f)
+            if (state.AttackChargeTimer <= 0f)
             {
-                wormMovementState = WormMovementState.InAttackCooldown;
-                state.AttackTimer = GameParameters.WormHeadButCoolDown;
+                state.AttackChargeTimer = GameParameters.WormHeadbutTime;
+                OnWormHeadbutCharge?.Invoke();
+            }
+            
+            player.wormHeadBut.ReadyHeadbut();
+            state.AttackChargeTimer -= delta;
+            if (state.AttackChargeTimer <= 0f)
+            {
+                state.AttackCooldownTimer = GameParameters.WormHeadButCoolDown;
                 player.wormHeadBut.EndHeadBut();
-                OnWormHeadbutLaunch?.Invoke();
+                OnWormHeadbutLaunch?.Invoke(); 
             }
         }
 
         private void AttackCooldown(ref State state, float delta)
         {
             player.wormHeadBut.WormheadbutCoolDown();
-            state.AttackTimer -= delta;
-            if (state.AttackTimer <= 0f) wormMovementState = WormMovementState.Idle;
+            state.AttackCooldownTimer -= delta;
         }
         
         private void Jump()
@@ -187,8 +168,8 @@ namespace Player.PlayerStates
             {
                 part.GetComponent<CreaturePart>().Jump();
             }
-
-            wormMovementState = WormMovementState.Idle; //can only jump once
+            
+            OnWormJump?.Invoke();
         }
         
         private void MoveForward(Input input, float delta)

@@ -9,6 +9,7 @@ using PurrNet.Prediction;
 using PurrNet.Prediction.StateMachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 using WormLeague;
 
 namespace Player
@@ -72,7 +73,7 @@ namespace Player
         public PredictedStateMachine stateMachine;
         [SerializeField] public PlayerNotBuiltState playerNotBuiltState;
         [SerializeField] public PlayerInLobbyState playerInLobbyState;
-        [SerializeField] public PlayerStaticState playerStaticState;
+        [FormerlySerializedAs("playerStaticState")] [SerializeField] public PlayerInCreatureBuilderState playerInCreatureBuilderState;
         [SerializeField] public PlayerAliveInGameState playerAliveInGameState;
         [SerializeField] public PlayerDeadInGameState playerDeadInGameState;
         [SerializeField] public EmptyState emptyState;
@@ -135,9 +136,9 @@ namespace Player
             {
                 SwitchToState(playerInLobbyState);
             }
-            else if ((SceneManager.GetActiveScene().name == "PartSelectionScene") || (SceneManager.GetActiveScene().name == "CreatureBuildingScene" || (SceneManager.GetActiveScene().name == "GameEndScene")))
+            else if (SceneManager.GetActiveScene().name == "CreatureBuilderScene")
             {
-                SwitchToState(playerStaticState);
+                SwitchToState(playerInCreatureBuilderState);
             }
             else if (GameSceneList.IsSceneAGameScene(SceneManager.GetActiveScene().name))
             {
@@ -169,7 +170,7 @@ namespace Player
 
             if (hitGameObject.GetComponent<WormHead>() != null)
             {
-                if ((playerAliveInGameState.wormMovementState == PlayerAliveInGameState.WormMovementState.Attacking || playerAliveInGameState.wormMovementState == PlayerAliveInGameState.WormMovementState.InAttackCooldown))
+                if (playerAliveInGameState.IsAttacking)
                 {
                     collisionForce *= GameParameters.HeadbutDamageReductionOnHead;
 
