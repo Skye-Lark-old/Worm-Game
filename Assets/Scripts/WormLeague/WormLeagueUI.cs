@@ -5,7 +5,6 @@ using PurrNet;
 using PurrNet.Packing;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace WormLeague
 {

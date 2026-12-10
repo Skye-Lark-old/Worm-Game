@@ -1,16 +1,13 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
-using GameLoop;
 using multiplayer;
 using Player;
 using PurrNet;
 using PurrNet.Packing;
 using PurrNet.Prediction;
 using Unity.VisualScripting;
-using UnityEngine.InputSystem;
 
 namespace WormLeague
 {
@@ -18,28 +15,29 @@ namespace WormLeague
     {
         #region Public Variables
         
-        public WormLeagueUI wormLeagueUI;
-        
         [HideInInspector] public Ball ball;
         public GameObject ballPrefab; 
         public Vector3 ballSpawnPoint = new Vector3(0f, 2f, 3f);
 
         public int teamRedScore = 0;
         public int teamBlueScore = 0;
-
-        public List<GameObject> spawnPoints;
+        
         public List<GameObject> redSpawnPoints;
         public List<GameObject> blueSpawnPoints;
-        
-        private PredictionManager predictionManager;
-        private PredictedObjectID? ballId;
         
         #endregion
         
         #region Private Variables
         
+        private PredictionManager predictionManager;
+        private PredictedObjectID? ballId;
+        
         private List<PlayerID> teamBlue = new();
         private List<PlayerID> teamRed = new();
+        
+        private bool IsServerNow => NetworkManager.main != null && NetworkManager.main.isServer;
+
+        private static int _pointer;
         
         #endregion
         
@@ -83,23 +81,16 @@ namespace WormLeague
         
         public struct SpawnPointPacket : IPackedAuto
         {
-            public PlayerID player;
-            public Vector3 position;
-            public Quaternion rotation;
+            public PlayerID Player;
+            public Vector3 Position;
+            public Quaternion Rotation;
         }
 
         public struct SpawnPointRequest : IPackedAuto { public bool Unused; }
 
         private readonly Dictionary<PlayerID, (Vector3 pos, Quaternion rot)> assignedSpawns = new();
 
-        private void Update()
-        {
-            if (!Input.GetKey(KeyCode.B)) return;
-            Ball b = GetBall();
-            if (b != null) b.transform.position = new Vector3(0f, 1f, 3f);
-        }
-
-        public void OnDestroy()
+        protected override void OnDestroy()
         {
             var nm = NetworkManager.main;
             if (nm != null)
@@ -215,6 +206,16 @@ namespace WormLeague
             PlayerRegister.ClearPlayerTeams();
         }
         
+        public Ball GetBall()
+        {
+            if (ball != null) return ball;
+            if (ballId == null || predictionManager == null) return null;
+            GameObject go = predictionManager.hierarchy.GetGameObject(ballId.Value);
+            if (go == null) return null;
+            ball = go.GetComponent<Ball>();
+            return ball;
+        }
+        
         #endregion
         
         #region Private Methods
@@ -236,34 +237,20 @@ namespace WormLeague
             if (ball == null) Debug.LogError("[WormLeague] spawned ball has no Ball component. Check that Ball.Start() isn't destroying itself.");
         }
         
-        private bool IsServerNow => NetworkManager.main != null && NetworkManager.main.isServer;
-
-        private Ball GetBall()
-        {
-            if (ball != null) return ball;
-            if (ballId == null || predictionManager == null) return null;
-            GameObject go = predictionManager.hierarchy.GetGameObject(ballId.Value);
-            if (go == null) return null;
-            ball = go.GetComponent<Ball>();
-            return ball;
-        }
-
-        private static int pointer;
-        
         private void OnSpawnPointRequest(PlayerID sender, SpawnPointRequest req, bool asServer)
         {
             if (!asServer) return;
             if (assignedSpawns.TryGetValue(sender, out var s))
-                NetworkManager.main.SendToAll(new SpawnPointPacket { player = sender, position = s.pos, rotation = s.rot });
+                NetworkManager.main.SendToAll(new SpawnPointPacket { Player = sender, Position = s.pos, Rotation = s.rot });
         }
 
         private void OnSpawnPointPacket(PlayerID sender, SpawnPointPacket p, bool asServer)
         {
             if (asServer) return;
-            Debug.Log($"[Spawn recv] for={p.player} local={NetworkManager.main.localPlayer} pos={p.position} rot={p.rotation.eulerAngles}");
-            if (p.player != NetworkManager.main.localPlayer) return;
+            Debug.Log($"[Spawn recv] for={p.Player} local={NetworkManager.main.localPlayer} pos={p.Position} rot={p.Rotation.eulerAngles}");
+            if (p.Player != NetworkManager.main.localPlayer) return;
             if (LocalPlayer.Instance == null) return;
-            LocalPlayer.Instance.GetComponent<PlayerSpawning>().SetSpawnPoint(p.position, p.rotation);
+            LocalPlayer.Instance.GetComponent<PlayerSpawning>().SetSpawnPoint(p.Position, p.Rotation);
         }
     
         private void AssignPlayerTeams()
@@ -351,7 +338,7 @@ namespace WormLeague
             player.GetComponent<PlayerSpawning>().SetSpawnPoint(point.transform.position, point.transform.rotation); 
             assignedSpawns[id] = (point.transform.position, point.transform.rotation);
             NetworkManager.main.SendToAll(new SpawnPointPacket
-                { player = id, position = point.transform.position, rotation = point.transform.rotation });
+                { Player = id, Position = point.transform.position, Rotation = point.transform.rotation });
         }
         
         #endregion

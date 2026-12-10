@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 public class OptionsMenu : MonoBehaviour
 {
-    public static OptionsMenu Instance;
+    public static OptionsMenu instance;
 
     public GameObject optionsPanel;
     
@@ -22,9 +22,9 @@ public class OptionsMenu : MonoBehaviour
     
     void Awake()
     {
-        if (Instance == null)
+        if (instance == null)
         {
-            Instance = this;
+            instance = this;
             DontDestroyOnLoad(gameObject);
             
             SceneManager.activeSceneChanged += OnSceneChanged;
@@ -42,8 +42,6 @@ public class OptionsMenu : MonoBehaviour
     
     private void OnSceneChanged(Scene oldScene, Scene newScene)
     {
-        Debug.Log($"Scene changed from {oldScene.name} to {newScene.name}");
-        
         string currentScene = SceneManager.GetActiveScene().name;
         
         if (!allowedScenes.Contains(currentScene))

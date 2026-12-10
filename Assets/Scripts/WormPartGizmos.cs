@@ -3,8 +3,6 @@ using UnityEngine;
 
 public class WormPartGizmos : MonoBehaviour
 {
-    /*      GIZMOS FOR IN-EDITOR VISUALIZATIONS, DOES NOT AFFECT GAMEPLAY       */
-    
     public bool showGroundCollider = true;
     public bool showVelocity = true;
     public bool showForces = true;

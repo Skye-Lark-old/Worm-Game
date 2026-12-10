@@ -112,10 +112,10 @@ public static class GameParameters
     #region Worm Leg
     [Header("Worm Leg")] 
     
-    public static float LegMaxVelocityIncrease = 1f;
-    public static float LegMoveForce = 9000f;
-    public static float LegMoveTime = 0.75f;
-    public static float LegJumpForce = 4000f;
+    public static readonly float LegMaxVelocityIncrease = 1f;
+    public static readonly float LegMoveForce = 9000f;
+    public static readonly float LegMoveTime = 0.75f;
+    public static readonly float LegJumpForce = 4000f;
     
     #endregion
     

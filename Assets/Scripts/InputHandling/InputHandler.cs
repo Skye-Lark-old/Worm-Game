@@ -72,7 +72,7 @@ namespace InputHandling
         {
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                OptionsMenu.Instance?.TryToToggleOptionsMenu();
+                OptionsMenu.instance?.TryToToggleOptionsMenu();
             }
             
             currentController?.HandleUpdate();
