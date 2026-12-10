@@ -1,5 +1,4 @@
 using Player;
-using Player.PlayerStates;
 using UnityEngine;
 
 public class Cheats : MonoBehaviour
@@ -8,7 +7,7 @@ public class Cheats : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.K))
         {
-            LocalPlayer.Instance.SwitchToState(LocalPlayer.Instance.playerDeadInGameState);
+            LocalPlayer.Instance.TakeDamage(LocalPlayer.Instance.maxPlayerHealth * 2);
         }
     }
 }

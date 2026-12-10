@@ -14,7 +14,7 @@ using WormLeague;
 
 namespace Player
 {
-    public class Player : PredictedIdentity<Player.State>
+    public class Player : PredictedIdentity<Player.Input, Player.State>
     {
         #region Events
         
@@ -84,6 +84,8 @@ namespace Player
         
         private Transform headGraphics;
         
+        private float pendingDamage;
+        
         #endregion
     
         #region Built-In Methods
@@ -125,13 +127,33 @@ namespace Player
             public void Dispose() { }
         }
         
+        public struct Input : IPredictedData
+        {
+            public float Damage;
+            public void Dispose() { }
+        }
+        
         protected override State GetInitialState() => new State
         {
             Health = GameParameters.DefaultPlayerHealth
         };
         
-        protected override void Simulate(ref State state, float delta)
+        protected override void UpdateInput(ref Input input)
         {
+            input.Damage += pendingDamage;
+            pendingDamage = 0f;
+        }
+        
+        protected override void Simulate(Input input, ref State state, float delta)
+        {
+            if (!IsInvincible) state.Health -= input.Damage;
+            
+            if (stateMachine.currentStateNode is PlayerAliveInGameState)
+                state.Health = Mathf.Min(state.Health + GameParameters.PlayerHealthRegen, maxPlayerHealth);
+
+            if (stateMachine.currentStateNode is PlayerDeadInGameState && playerDeadInGameState.RespawnReady)
+                state.Health = maxPlayerHealth;
+            
             if (SceneManager.GetActiveScene().name == "GameLobbyScene")
             {
                 SwitchToState(playerInLobbyState);
@@ -227,10 +249,12 @@ namespace Player
 
             if (damage > 0)
             {
-                currentState.Health -= damage;
+                TakeDamage(damage);
                 OnTakeDamage?.Invoke(other.GetContact(0).point);
             }
         }
+        
+        public void TakeDamage(float amount) => pendingDamage += amount;
         
         public void SwitchToState(IPredictedStateNodeBase node)
         {

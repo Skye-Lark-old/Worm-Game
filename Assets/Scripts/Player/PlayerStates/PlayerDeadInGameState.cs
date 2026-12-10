@@ -17,6 +17,8 @@ namespace Player.PlayerStates
         
         public event Action OnWormDeath;
         
+        public bool RespawnReady => currentState.DeadPartTimer <= 0f;
+        
         public struct State : IPredictedData<State>
         {
             public DisposableList<PredictedObjectID> DeadPartIds;
@@ -43,18 +45,12 @@ namespace Player.PlayerStates
 
         protected override void StateSimulate(ref State state, float delta)
         {
-            if (state.DeadPartIds.Count > 0)
-            {
                 state.DeadPartTimer -= delta;
-                
-                if (state.DeadPartTimer <= 0f) player.SwitchToState(player.playerAliveInGameState);
-            }
         }
         
         public override void Exit()
         {
             DeleteDeadParts(currentState.DeadPartIds);
-            player.SwitchToState(player.playerAliveInGameState);
         }
         
         #endregion
@@ -69,10 +65,12 @@ namespace Player.PlayerStates
             }
             
             OnWormDeath?.Invoke();
-            
-            if (isOwner) player.currentState.Health = 0;
 
-            player.thirdPersonCamera.GetComponent<CinemachineBrain>().enabled = false;
+            if (isOwner)
+            {
+                if (player.thirdPersonCamera != null)
+                    player.thirdPersonCamera.GetComponent<CinemachineBrain>().enabled = false;
+            }
 
             if (player.playerSpawning.deathScreenUI != null)
             {

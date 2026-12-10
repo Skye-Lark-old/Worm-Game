@@ -67,7 +67,6 @@ namespace Player.PlayerStates
                 player.playerSpawning.deathScreenUI.DisableDeathUI();
             }
             
-            player.currentState.Health = GameParameters.DefaultPlayerHealth;
             currentState.AttackChargeTimer = 0f;
         }
 
@@ -92,7 +91,6 @@ namespace Player.PlayerStates
             wormForwardMovement.lookDirection = input.LookForward;
             wormForwardMovement.movementPhase = state.MovementPhase;
             
-            player.currentState.Health = Mathf.Min(player.currentState.Health + GameParameters.PlayerHealthRegen, player.maxPlayerHealth);
             player.SetWormGrounding(delta);
             
             if (state.AttackChargeTimer > 0f || (input.Attack && player.IsWormGrounded))
