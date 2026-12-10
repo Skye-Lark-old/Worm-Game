@@ -40,7 +40,8 @@ namespace Player.PlayerStates
         {
             public float AttackChargeTimer;
             public float AttackCooldownTimer;
-            public bool wasMoving;
+            public float MovementPhase;
+            public bool WasMoving;
             public void Dispose() {}
         }
         
@@ -87,8 +88,12 @@ namespace Player.PlayerStates
 
         protected override void StateSimulate(in Input input, ref State state, float delta)
         {
+            wormForwardMovement.TickDelta = delta;
+            wormForwardMovement.lookDirection = input.LookForward;
+            wormForwardMovement.movementPhase = state.MovementPhase;
+            
             player.currentState.Health = Mathf.Min(player.currentState.Health + GameParameters.PlayerHealthRegen, player.maxPlayerHealth);
-            player.SetWormGrounding();
+            player.SetWormGrounding(delta);
             
             if (state.AttackChargeTimer > 0f || (input.Attack && player.IsWormGrounded))
             {
@@ -107,13 +112,14 @@ namespace Player.PlayerStates
                 MoveForward(input, delta);
             }
             
-            if (input.MoveForward != state.wasMoving) //this needs to be stored in state so the events can be fired for all players
+            if (input.MoveForward != state.WasMoving) //this needs to be stored in state so the events can be fired for all players
             {
-                state.wasMoving = input.MoveForward;
+                state.WasMoving = input.MoveForward;
                 if (input.MoveForward) OnWormMoveForwardStart?.Invoke();
                 else OnWormMoveForwardEnd?.Invoke();
             }
             
+            state.MovementPhase = wormForwardMovement.movementPhase;
             base.StateSimulate(input, ref state, delta);
         }
         

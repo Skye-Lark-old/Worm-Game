@@ -274,10 +274,16 @@ namespace Player
             GetComponent<WormRenderer>().SetMaterial(bodyMaterial);
         }
         
-        public void SetWormGrounding()
+        public void SetWormGrounding(float delta)
         {
+            foreach (var segment in SegmentParts)
+                segment.RefreshGrounding(delta);
+
+            foreach (var part in attachedWormParts)
+                part.GetComponent<CreaturePart>().RefreshGrounding(delta);
+
             IsWormGrounded = false;
-            
+
             foreach (var segment in SegmentParts)
             {
                 if (segment.IsGrounded)

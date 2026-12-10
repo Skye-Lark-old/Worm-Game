@@ -57,7 +57,7 @@ namespace Player.PlayerStates
             wormForwardMovement.TickDelta = delta;
             wormForwardMovement.movementPhase = state.MovementPhase;
             
-            player.SetWormGrounding();
+            player.SetWormGrounding(delta);
             wormForwardMovement.MoveHeadTowardsPosition(input.Target);
             wormForwardMovement.MoveWormBody();
             

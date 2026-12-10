@@ -70,11 +70,6 @@ namespace CreatureParts
         protected override void Simulate(ref PartState state, float delta)
         {
             if (state.ScrunchTimeLeft > 0f) state.ScrunchTimeLeft -= delta;
-
-            if (gameObject.activeSelf && !partRigidbody.isKinematic)
-            {
-                RefreshGrounding(delta);
-            }
         }
 
         #endregion
@@ -91,11 +86,7 @@ namespace CreatureParts
         
         }
         
-        #endregion
-        
-        #region Private Methods
-        
-        private void RefreshGrounding(float delta)
+        public void RefreshGrounding(float delta)
         {
             ref var s = ref currentState;
             Vector3 bottom = partCollider.bounds.center - new Vector3(0, partCollider.bounds.extents.y, 0);
@@ -120,6 +111,10 @@ namespace CreatureParts
                 }
             }
         }
+        
+        #endregion
+        
+        #region Private Methods
         
         private Vector3 GetGroundNormal(Collider groundCollider, float delta, ref PartState s)
         {
