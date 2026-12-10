@@ -33,7 +33,7 @@ namespace Player
             return true;
         }
         
-        public bool TryWireWorm(DisposableList<PredictedObjectID> ids)
+        public bool TryConstructWorm(DisposableList<PredictedObjectID> ids)
         {
             if (player == null) player = GetComponent<Player>();
             if (ids.Count < player.WormSegmentCount) return false;
@@ -73,22 +73,6 @@ namespace Player
             AddSegmentJoints();                                  
             
             return true;
-        }
-
-        [ServerRpc]
-        public void AddSegmentJointsAsServer(Player playerToSetJoints)
-        {
-            AddSegmentJointsServerRpc(playerToSetJoints);
-        }
-
-        [ObserversRpc]
-        public void AddSegmentJointsServerRpc(Player playerToSetJoints)
-        {
-            if (player == null) player = GetComponent<Player>();
-
-            if (player != playerToSetJoints) return;
-            
-            AddSegmentJoints();
         }
 
         public void AddSegmentJoints()

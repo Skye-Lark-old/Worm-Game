@@ -51,7 +51,6 @@ namespace Player
         {
             if (scene.name == "GameLobbyScene")
             {
-                Debug.Log("switched to game lobby in username saving, username: " + _username);
                 LocalPlayer.Instance.playerName = _username;
                 LocalPlayer.Instance.playerID = Network.instance.manager.localPlayer;
 

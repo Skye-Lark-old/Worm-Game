@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using CreatureBuilder;
 using CreatureParts;
@@ -22,6 +21,25 @@ namespace Player
             public Quaternion AttachRot;
         }
         private readonly Queue<PendingPart> pending = new Queue<PendingPart>();
+        
+        #region Built In Methods
+        
+        private void Update()
+        {
+            if (pending.Count == 0) return;
+
+            PendingPart d = pending.Peek();
+            if (Time.unscaledTime - d.EnqueuedAt > 10f)
+            {
+                Debug.LogWarning($"[Attach] gave up waiting for part {d.ID} to appear on this peer");
+                pending.Dequeue();
+                return;
+            }
+
+            if (TryAttachDuplicatedPart(d)) pending.Dequeue();
+        }
+        
+        #endregion
 
         #region Attaching
 
@@ -122,56 +140,41 @@ namespace Player
                 EnqueuedAt = Time.unscaledTime
             });
         }
-        
-        private void Update()
-        {
-            if (pending.Count == 0) return;
 
-            PendingPart d = pending.Peek();
-            if (Time.unscaledTime - d.EnqueuedAt > 10f)
-            {
-                Debug.LogWarning($"[Attach] gave up waiting for part {d.ID} to appear on this peer");
-                pending.Dequeue();
-                return;
-            }
-
-            if (TryWire(d)) pending.Dequeue();
-        }
-
-        private bool TryWire(PendingPart d)
+        private bool TryAttachDuplicatedPart(PendingPart d)
         {
             var p = GetComponent<Player>();
             if (p.wormBodySegments.Count < p.WormSegmentCount) return false;                        
             if (!p.predictionManager.hierarchy.TryGetGameObject(d.ID, out GameObject part)) return false;   
             if (!PartRegistry.TryGet(d.PartId, out CreaturePartData data)) return true;                     
 
-            Transform seg = d.SegmentIndex < 0 ? p.wormHead : p.wormBodySegments[d.SegmentIndex];
-            Rigidbody segRb = seg.GetComponent<Rigidbody>();
-            var ap = part.GetComponent<AttachablePart>();
-            var drag = part.GetComponent<PartDragging>();
-            var rb = part.GetComponent<Rigidbody>();
-            if (ap == null || rb == null)
+            Transform segment = d.SegmentIndex < 0 ? p.wormHead : p.wormBodySegments[d.SegmentIndex];
+            Rigidbody segmentRigidbody = segment.GetComponent<Rigidbody>();
+            var attachablePart = part.GetComponent<AttachablePart>();
+            var partDragging = part.GetComponent<PartDragging>();
+            var partRigidbody = part.GetComponent<Rigidbody>();
+            if (attachablePart == null || partRigidbody == null)
             {
                 Debug.LogError($"[Attach] {part.name} needs AttachablePart and a Rigidbody");
                 return true;
             }
             
-            part.transform.position = seg.TransformPoint(d.LocalPos);
-            part.transform.rotation = seg.rotation * d.LocalRot;
+            part.transform.position = segment.TransformPoint(d.LocalPos);
+            part.transform.rotation = segment.rotation * d.LocalRot;
             Physics.SyncTransforms();
 
-            ap.attachedSegmentRigidbody = segRb;
-            ap.attachmentPosition = d.AttachPos;
-            ap.attachmentRotation = d.AttachRot;
-            ap.SetLocalOffsets(d.LocalPos, d.LocalRot);
+            attachablePart.attachedSegmentRigidbody = segmentRigidbody;
+            attachablePart.attachmentPosition = d.AttachPos;
+            attachablePart.attachmentRotation = d.AttachRot;
+            attachablePart.SetLocalOffsets(d.LocalPos, d.LocalRot);
 
             p.attachedWormParts.Add(part);
 
-            if (drag != null) { drag.DeselectPart(); drag.enabled = false; }
+            if (partDragging != null) { partDragging.DeselectPart(); partDragging.enabled = false; }
 
-            rb.isKinematic = false;
-            rb.useGravity = true;
-            ap.ConfigureRigidBody(rb, data.mass);
+            partRigidbody.isKinematic = false;
+            partRigidbody.useGravity = true;
+            attachablePart.ConfigureRigidBody(partRigidbody, data.mass);
 
             LegPart leg = part.GetComponent<LegPart>();
             if (leg != null)
@@ -182,11 +185,11 @@ namespace Player
 
             RefreshLegOrder(p);
 
-            Transform endPoint = drag != null ? drag.endPoint : null;
+            Transform endPoint = partDragging != null ? partDragging.endPoint : null;
             if (endPoint == null) return true;
 
-            ap.ConfigureHingeJoint(endPoint);                      
-            p.GetComponent<WormPhysics>().IgnorePartCollisionWithWorm(part, segRb.transform);
+            attachablePart.ConfigureHingeJoint(endPoint);                      
+            p.GetComponent<WormPhysics>().IgnorePartCollisionWithWorm(part, segmentRigidbody.transform);
             return true;
         }
 

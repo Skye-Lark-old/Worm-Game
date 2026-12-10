@@ -40,7 +40,7 @@ namespace Player.PlayerStates
             
             if (player == null) player = GetComponentInParent<Player>();
             
-            if (player.wormConstructor.TryWireWorm(state.SegmentIds)) //wiring needs to also happen on the clients version of this worm
+            if (player.wormConstructor.TryConstructWorm(state.SegmentIds)) //wiring needs to also happen on the clients version of this worm
             {
                 player.wormHeadBut.CacheParts();
                 isWiredLocally = true;

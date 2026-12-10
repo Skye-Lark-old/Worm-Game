@@ -1,10 +1,6 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
 using CreatureParts;
-using PurrNet;
 using PurrNet.Prediction;
-using Unity.VisualScripting;
 using UnityEngine;
 
 namespace Player
@@ -76,8 +72,63 @@ namespace Player
                 SetSegmentPhysics(part, isKinematic: true, useGravity: false);
             }
         }
+        
+        public void PositionWormSegments(Vector3 headPosition)
+        {
+            SetPose(player.wormHead, headPosition, player.wormHead.rotation);
 
-        public void MakeWormUnkinematic()
+            Vector3 currentPosition = headPosition;
+            Vector3 backDirection = -player.wormHead.forward;
+
+            for (int i = 0; i < player.wormBodySegments.Count; i++)
+            {
+                currentPosition += backDirection * GameParameters.SegmentMaxPartDistance;
+                SetPose(player.wormBodySegments[i], currentPosition, player.wormHead.rotation);
+            }
+
+            Physics.SyncTransforms();
+        }
+        
+        public void ToggleWormCollisions(bool canCollide)
+        {
+            player.wormHead.GetComponent<Collider>().enabled = canCollide;
+
+            foreach (Transform bodySegment in player.wormBodySegments)
+            {
+                bodySegment.GetComponent<Collider>().enabled = canCollide;
+            }
+
+            for (int i = player.attachedWormParts.Count - 1; i >= 0; i--)
+            {
+                GameObject part = player.attachedWormParts[i];
+                if (part == null) { player.attachedWormParts.RemoveAt(i); continue; }
+                foreach (Collider col in part.GetComponentsInChildren<Collider>(false))
+                    col.enabled = canCollide;
+            }
+        }
+        
+        public void IgnorePartCollisionWithWorm(GameObject part, Transform nearestWormSegment)
+        {
+            int numSegments = GameParameters.NumSegmentCollisionsIgnored;
+            
+            Collider[] partColliders = part.GetComponentsInChildren<Collider>();
+            
+            IgnoreCollisionsInDirection(partColliders, nearestWormSegment, true, numSegments);
+            IgnoreCollisionsInDirection(partColliders, nearestWormSegment, false, numSegments);
+            
+            foreach (var other in player.attachedWormParts)
+            {
+                if (other == null || other == part) continue;
+                Collider a = part.GetComponent<Collider>(), b = other.GetComponent<Collider>();
+                if (a != null && b != null) Physics.IgnoreCollision(a, b, true);
+            }
+        }
+        
+        #endregion
+        
+        #region Private Methods
+
+        private void MakeWormUnkinematic()
         {
             PredictedRigidbody headRb = player.wormHead.GetComponent<PredictedRigidbody>();
             if (headRb != null)
@@ -100,7 +151,7 @@ namespace Player
             }
         }
 
-        public void SetSegmentPhysics(Transform segment, bool isKinematic, bool useGravity)
+        private void SetSegmentPhysics(Transform segment, bool isKinematic, bool useGravity)
         {
             PredictedRigidbody rb = segment.GetComponent<PredictedRigidbody>();
             if (rb == null) return;
@@ -115,23 +166,7 @@ namespace Player
             }
         }
 
-        public void PositionWormSegments(Vector3 headPosition)
-        {
-            SetPose(player.wormHead, headPosition, player.wormHead.rotation);
-
-            Vector3 currentPosition = headPosition;
-            Vector3 backDirection = -player.wormHead.forward;
-
-            for (int i = 0; i < player.wormBodySegments.Count; i++)
-            {
-                currentPosition += backDirection * GameParameters.SegmentMaxPartDistance;
-                SetPose(player.wormBodySegments[i], currentPosition, player.wormHead.rotation);
-            }
-
-            Physics.SyncTransforms();
-        }
-        
-        public void IgnoreWormSelfCollision()
+        private void IgnoreWormSelfCollision()
         {
             List<Collider> allWormColliders = new List<Collider>();
         
@@ -157,42 +192,6 @@ namespace Player
                         Physics.IgnoreCollision(allWormColliders[i], allWormColliders[j], true);
                     }
                 }
-            }
-        }
-
-        public void ToggleWormCollisions(bool canCollide)
-        {
-            player.wormHead.GetComponent<Collider>().enabled = canCollide;
-
-            foreach (Transform bodySegment in player.wormBodySegments)
-            {
-                bodySegment.GetComponent<Collider>().enabled = canCollide;
-            }
-
-            for (int i = player.attachedWormParts.Count - 1; i >= 0; i--)
-            {
-                GameObject part = player.attachedWormParts[i];
-                if (part == null) { player.attachedWormParts.RemoveAt(i); continue; }
-                foreach (Collider col in part.GetComponentsInChildren<Collider>(false))
-                    col.enabled = canCollide;
-            }
-        }
-        
-        public void IgnorePartCollisionWithWorm(GameObject part, Transform nearestWormSegment)
-        {
-            Debug.Log("ignoring part collision with worm");
-            int numSegments = GameParameters.NumSegmentCollisionsIgnored;
-            
-            Collider[] partColliders = part.GetComponentsInChildren<Collider>();
-            
-            IgnoreCollisionsInDirection(partColliders, nearestWormSegment, true, numSegments);
-            IgnoreCollisionsInDirection(partColliders, nearestWormSegment, false, numSegments);
-            
-            foreach (var other in player.attachedWormParts)
-            {
-                if (other == null || other == part) continue;
-                Collider a = part.GetComponent<Collider>(), b = other.GetComponent<Collider>();
-                if (a != null && b != null) Physics.IgnoreCollision(a, b, true);
             }
         }
         
