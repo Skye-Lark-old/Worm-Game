@@ -88,7 +88,6 @@ namespace Player
         
         private void SetupCamera(CinemachineCamera cam)
         {
-            Debug.Log("Local player is ready");
             if (LocalPlayer.Instance != null)
             {
                 cam.Follow = LocalPlayer.Instance.wormVisualHead;

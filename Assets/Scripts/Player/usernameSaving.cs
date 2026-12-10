@@ -8,7 +8,7 @@ namespace Player
 {
     public class UsernameSaving : MonoBehaviour
     {
-        public static string username;
+        private static string _username;
         public TMP_InputField usernameInputField;
         
         private static UsernameSaving Instance { get; set; }
@@ -32,7 +32,7 @@ namespace Player
         {
             if (usernameInputField != null)
             {
-                username = usernameInputField.text;
+                _username = usernameInputField.text;
             }
         }
 
@@ -51,8 +51,8 @@ namespace Player
         {
             if (scene.name == "GameLobbyScene")
             {
-                Debug.Log("switched to game lobby in username saving, username: " + username);
-                LocalPlayer.Instance.playerName = username;
+                Debug.Log("switched to game lobby in username saving, username: " + _username);
+                LocalPlayer.Instance.playerName = _username;
                 LocalPlayer.Instance.playerID = Network.instance.manager.localPlayer;
 
                 StartCoroutine(WaitToDestroy());

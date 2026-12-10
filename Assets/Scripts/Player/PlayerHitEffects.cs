@@ -19,7 +19,6 @@ namespace Player
 
         private IEnumerator Start()
         {
-            // Wait a frame for the material to be initialized
             yield return null;
             SetEmissionColor(Color.black);
             player.OnTakeDamage += OnTakeDamage;
