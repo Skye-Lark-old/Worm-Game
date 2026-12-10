@@ -1,5 +1,6 @@
 using System;
 using CreatureParts;
+using Player.PlayerMovement;
 using PurrNet.Prediction;
 using PurrNet.Prediction.StateMachine;
 using Unity.Cinemachine;
@@ -87,7 +88,7 @@ namespace Player.PlayerStates
 
         protected override void StateSimulate(in Input input, ref State state, float delta)
         {
-            wormForwardMovement.TickDelta = delta;
+            wormForwardMovement.tickDelta = delta;
             wormForwardMovement.lookDirection = input.LookForward;
             wormForwardMovement.movementPhase = state.MovementPhase;
             
@@ -178,7 +179,7 @@ namespace Player.PlayerStates
         
         private void MoveForward(Input input, float delta)
         {
-            wormForwardMovement.TickDelta = delta;
+            wormForwardMovement.tickDelta = delta;
             wormForwardMovement.lookDirection = input.LookForward;
             
             wormForwardMovement.MoveHead();

@@ -10,15 +10,14 @@ namespace Player
 {
     public class PlayerPartAttachment : NetworkBehaviour
     {
-        // parts that have been created on the server but may not exist on this peer yet
         private struct PendingPart
         {
-            public PredictedObjectID id;
-            public int partId;
-            public int segmentIndex;      // -1 = head
-            public Vector3 localPos;
-            public Quaternion localRot;
-            public float enqueuedAt;
+            public PredictedObjectID ID;
+            public int PartId;
+            public int SegmentIndex;      // -1 = head
+            public Vector3 LocalPos;
+            public Quaternion LocalRot;
+            public float EnqueuedAt;
         }
         private readonly Queue<PendingPart> pending = new Queue<PendingPart>();
 
@@ -28,7 +27,6 @@ namespace Player
         {
             foreach (GameObject part in parts)
             {
-                Debug.Log("attaching creature part " + part.name);
                 PartDragging partDragging = part.GetComponent<PartDragging>();
 
                 if (partDragging != null && partDragging.isClamped)
@@ -38,7 +36,6 @@ namespace Player
                 }
                 else
                 {
-                    print("part not clamped, returning to player inventory");
                     ReturnPartToPlayerInventory(part, partPairs);
                 }
             }
@@ -116,8 +113,8 @@ namespace Player
         {
             pending.Enqueue(new PendingPart
             {
-                id = partObjectId, partId = partId, segmentIndex = segmentIndex,
-                localPos = localPos, localRot = localRot, enqueuedAt = Time.unscaledTime
+                ID = partObjectId, PartId = partId, SegmentIndex = segmentIndex,
+                LocalPos = localPos, LocalRot = localRot, EnqueuedAt = Time.unscaledTime
             });
         }
         
@@ -126,9 +123,9 @@ namespace Player
             if (pending.Count == 0) return;
 
             PendingPart d = pending.Peek();
-            if (Time.unscaledTime - d.enqueuedAt > 10f)
+            if (Time.unscaledTime - d.EnqueuedAt > 10f)
             {
-                Debug.LogWarning($"[Attach] gave up waiting for part {d.id} to appear on this peer");
+                Debug.LogWarning($"[Attach] gave up waiting for part {d.ID} to appear on this peer");
                 pending.Dequeue();
                 return;
             }
@@ -140,10 +137,10 @@ namespace Player
         {
             var p = GetComponent<Player>();
             if (p.wormBodySegments.Count < p.WormSegmentCount) return false;                        
-            if (!p.predictionManager.hierarchy.TryGetGameObject(d.id, out GameObject part)) return false;   
-            if (!PartRegistry.TryGet(d.partId, out CreaturePartData data)) return true;                     
+            if (!p.predictionManager.hierarchy.TryGetGameObject(d.ID, out GameObject part)) return false;   
+            if (!PartRegistry.TryGet(d.PartId, out CreaturePartData data)) return true;                     
 
-            Transform seg = d.segmentIndex < 0 ? p.wormHead : p.wormBodySegments[d.segmentIndex];
+            Transform seg = d.SegmentIndex < 0 ? p.wormHead : p.wormBodySegments[d.SegmentIndex];
             Rigidbody segRb = seg.GetComponent<Rigidbody>();
             var ap = part.GetComponent<AttachablePart>();
             var drag = part.GetComponent<PartDragging>();
@@ -154,14 +151,14 @@ namespace Player
                 return true;
             }
             
-            part.transform.position = seg.TransformPoint(d.localPos);
-            part.transform.rotation = seg.rotation * d.localRot;
+            part.transform.position = seg.TransformPoint(d.LocalPos);
+            part.transform.rotation = seg.rotation * d.LocalRot;
             Physics.SyncTransforms();
 
             ap.attachedSegmentRigidbody = segRb;
             ap.attachmentPosition = part.transform.position;
             ap.attachmentRotation = part.transform.rotation;
-            ap.SetLocalOffsets(d.localPos, d.localRot);
+            ap.SetLocalOffsets(d.LocalPos, d.LocalRot);
 
             p.attachedWormParts.Add(part);
 
@@ -206,8 +203,8 @@ namespace Player
         #endregion
 
         #region Removing / clearing
-        
-        public void DestroyPart(GameObject part)
+
+        private void DestroyPart(GameObject part)
         {
             if (part == null) return;
 
@@ -238,23 +235,6 @@ namespace Player
         }
 
         #endregion
-
-        public IEnumerator ReactivateAttachedParts()
-        {
-            yield return new WaitForFixedUpdate();
-            yield return new WaitForFixedUpdate();
-
-            foreach (GameObject attachedPart in GetComponent<Player>().attachedWormParts)
-            {
-                if (attachedPart == null) continue;
-                
-                attachedPart.SetActive(true);
-                
-                yield return StartCoroutine(attachedPart.GetComponent<AttachablePart>().ResetJoint());
-            }
-
-            GetComponent<WormPhysics>().IgnoreWormSelfCollision();
-        }
 
         public void AddAlreadyAttachedParts()
         {

@@ -3,7 +3,7 @@ using CreatureParts;
 using PurrNet.Prediction;
 using UnityEngine;
 
-namespace Player
+namespace Player.PlayerMovement
 {
     public class WormJump : MonoBehaviour
     {
@@ -16,7 +16,6 @@ namespace Player
     
         private List<int> middleIndices = null;
         private List<List<int>> consecutiveSegments = null;
-        private Dictionary<int, float> reachedHeights = new Dictionary<int, float>(); // Track which segments reached target
         
         #endregion
         
@@ -45,7 +44,6 @@ namespace Player
             List<List<int>> jumpSegments = GetLargestConsecutiveSegments(GameParameters.WormJumpSegments);
         
             middleIndices = FindMiddleJumpSegments(jumpSegments);
-            reachedHeights.Clear();
         
             if (middleIndices == null)
             {
@@ -83,7 +81,7 @@ namespace Player
         
             if (wormHead.GetComponent<CreaturePart>().IsGrounded) 
             {
-                currentSegment = new List<int> { -1 }; // Use -1 to represent head
+                currentSegment = new List<int> { -1 }; // Using -1 to represent head
             }
         
             for (int i = 0; i < wormParts.Count; i++) 
@@ -184,18 +182,18 @@ namespace Player
     
         private List<int> FindMiddleJumpSegments(List<List<int>> jumpSegments) 
         {
-            List<int> middleIndices = new List<int>();
+            List<int> middleJumpSegments = new List<int>();
     
             foreach (List<int> segment in jumpSegments) 
             {
                 if (segment.Count > 0) 
                 {
                     int middleIndex = segment[segment.Count / 2];
-                    middleIndices.Add(middleIndex);
+                    middleJumpSegments.Add(middleIndex);
                 }
             }
     
-            return middleIndices;
+            return middleJumpSegments;
         }
     }
 }

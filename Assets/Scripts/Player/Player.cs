@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using CreatureParts;
 using GameLoop;
 using multiplayer;
+using Player.PlayerMovement;
 using Player.PlayerStates;
 using PurrNet;
 using PurrNet.Prediction;

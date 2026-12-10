@@ -3,7 +3,7 @@ using CreatureParts;
 using PurrNet.Prediction;
 using UnityEngine;
 
-namespace Player
+namespace Player.PlayerMovement
 {
     public class WormHeadBut : MonoBehaviour
     {
@@ -13,10 +13,9 @@ namespace Player
         private PredictedRigidbody wormHead;
         private Player player;
         private Vector3 Look => player.wormForwardMovement.lookDirection;
-        private float Dt => player.wormForwardMovement.TickDelta > 0f
-            ? player.wormForwardMovement.TickDelta : Time.fixedDeltaTime;
-
-        // cached once the worm is wired
+        private float Dt => player.wormForwardMovement.tickDelta > 0f
+            ? player.wormForwardMovement.tickDelta : Time.fixedDeltaTime;
+        
         private readonly List<PredictedRigidbody> partRbs = new List<PredictedRigidbody>();
         private readonly List<CreatureBodySegment> partSegments = new List<CreatureBodySegment>();
 
@@ -34,8 +33,6 @@ namespace Player
         #endregion
 
         #region Public Methods
-
-        // Called by Player after the segments are (re)wired
         public void CacheParts()
         {
             partRbs.Clear();
@@ -131,15 +128,13 @@ namespace Player
             {
                 Vector3 groundNormal = segment.GroundNormal;
                 Vector3 velocity = wormPart.linearVelocity;
-
-                // Remove velocity component moving away from ground
+                
                 float normalVelocity = Vector3.Dot(velocity, groundNormal);
                 if (normalVelocity > 0)
                 {
                     wormPart.linearVelocity = velocity - groundNormal * normalVelocity;
                 }
-
-                // Optional: gentle downward force
+                
                 wormPart.AddForce(-groundNormal * GameParameters.WormHeadbutGroundingForce);
             }
         }
@@ -171,11 +166,9 @@ namespace Player
             camDir.Normalize();
 
             float pitch = CalculatePitch(camDir);
-
-            // Clamp pitch to the allowed range
+            
             pitch = Mathf.Clamp(pitch, -GameParameters.WormheadButMaxHeadVerticleAngle, GameParameters.WormheadButMaxHeadVerticleAngle);
-
-            // Keep current yaw, only apply new pitch
+            
             Vector3 currentForward = wormHead.transform.forward;
             Vector3 currentForwardFlat = Flatten(currentForward);
             Quaternion currentYaw = Quaternion.LookRotation(currentForwardFlat);

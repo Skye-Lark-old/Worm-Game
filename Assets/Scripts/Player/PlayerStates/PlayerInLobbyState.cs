@@ -1,3 +1,4 @@
+using Player.PlayerMovement;
 using PurrNet.Prediction;
 using PurrNet.Prediction.StateMachine;
 using UnityEngine;
@@ -54,7 +55,7 @@ namespace Player.PlayerStates
                 wormForwardMovement = player.GetComponent<WormForwardMovement>();
             }
 
-            wormForwardMovement.TickDelta = delta;
+            wormForwardMovement.tickDelta = delta;
             wormForwardMovement.movementPhase = state.MovementPhase;
             
             player.SetWormGrounding(delta);

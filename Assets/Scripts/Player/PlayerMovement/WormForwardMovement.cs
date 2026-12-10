@@ -1,28 +1,24 @@
 using System.Collections.Generic;
-using UnityEngine.SceneManagement;
 using CreatureParts;
-using PurrNet;
 using PurrNet.Prediction;
 using UnityEngine;
-using UnityEngine.UIElements;
+using UnityEngine.SceneManagement;
 
-namespace Player
+namespace Player.PlayerMovement
 {
     public class WormForwardMovement : MonoBehaviour
     {
         public float finCount = 0;
         public Vector3 lookDirection;
-        public float TickDelta;
+        public float tickDelta;
         public float movementPhase;
 
-        private float Dt => TickDelta > 0f ? TickDelta : Time.fixedDeltaTime;
+        private float Dt => tickDelta > 0f ? tickDelta : Time.fixedDeltaTime;
         
         #region Private Variables
         
         private Player player;
-        private new GameObject camera;
         private Transform wormHead;
-        // private NetworkedPhysicsObject wormHeadNetworkedPhysicsObject;
         private PredictedRigidbody wormHeadPredictedRigidbody;
 
         private readonly RaycastHit[] stepHits = new RaycastHit[10];
@@ -44,9 +40,7 @@ namespace Player
         public void SetVariables()
         {
             player = GetComponent<Player>();
-            camera = player.thirdPersonCamera;
             wormHead = player.wormHead;
-            // wormHeadNetworkedPhysicsObject = wormHead.GetComponent<NetworkedPhysicsObject>();
             wormHeadPredictedRigidbody = wormHead.GetComponent<PredictedRigidbody>();
             
             segmentMaxForwardForce.Clear();
@@ -91,8 +85,7 @@ namespace Player
         {
             if (player == null) return;
             List<Transform> wormParts = player.wormBodySegments;
-
-            // Calculate constraint forces for all segments
+            
             for (int i = 0; i < wormParts.Count; i++)
             {
                 segmentMaxForwardForce[i] = GameParameters.WormMoveForce - 
@@ -100,9 +93,6 @@ namespace Player
             }
 
             (int startIndex, int count) = GetGroundedMiddleSegment(wormParts);
-            
-            //if (Time.frameCount % 30 == 0)
-                //Debug.Log($"MoveWormBody | parts {wormParts.Count} | groundedStart {startIndex} count {count} | phase {movementPhase:F2} | maxVel {player.MaxVelocity}");
             
             if (startIndex == -1) return;
 
@@ -112,7 +102,7 @@ namespace Player
             if (movementPhase < 0.33f)
                 MoveBackPartsForward(wormParts, middleIndex);
             else if (movementPhase < 0.66f)
-                MoveMiddleSegmentUp(wormParts[middleIndex], middleIndex);
+                MoveMiddleSegmentUp(wormParts[middleIndex]);
             else
                 MoveFrontPartsForward(wormParts, middleIndex);
         }
@@ -135,7 +125,6 @@ namespace Player
         private void RecalculateFinCount()
         {
             finCount = GetComponentsInChildren<FinPart>(true).Length;
-            Debug.Log("Recalculated finCount = " + finCount);
         }
         
         #endregion
@@ -165,7 +154,7 @@ namespace Player
             }
         }
     
-        private void MoveMiddleSegmentUp(Transform middlePart, int middleIndex)
+        private void MoveMiddleSegmentUp(Transform middlePart)
         {
             PredictedRigidbody rb = middlePart.GetComponent<PredictedRigidbody>();
             
@@ -182,7 +171,6 @@ namespace Player
                 );
                 middlePart.GetComponent<PredictedRigidbody>().AddForce(Vector3.up * upwardForce);
                 middlePart.GetComponent<CreatureBodySegment>().SetIsScrunched();
-                //Debug.Log($"lift | phase {movementPhase:F2} | force {upwardForce:F1} | mass {middlePart.GetComponent<Rigidbody>().mass} | vy {rb.linearVelocity.y:F3}");
             }
         }
     
@@ -218,7 +206,6 @@ namespace Player
         {
             if (DetectStep(part.position, forward, part.GetComponent<Collider>(), out float stepHeight))
             {
-                //NetworkedPhysicsObject networkedPhysicsObject = part.GetComponent<NetworkedPhysicsObject>();
                 float climbForce = GameParameters.WormStepClimbForce * (stepHeight / GameParameters.MaxStepHeight);
                 part.GetComponent<PredictedRigidbody>().AddForce(Vector3.up * climbForce);
                 part.GetComponent<PredictedRigidbody>().AddForce(forward * climbForce);
@@ -231,9 +218,6 @@ namespace Player
             GameObject groundObject = creaturePart.GroundObject;
             
             if (groundObject == null) return;
-
-            // NetworkedPhysicsObject partRb = part.GetComponent<NetworkedPhysicsObject>();
-            // NetworkedPhysicsObject groundRb = groundObject.GetComponent<NetworkedPhysicsObject>();
             
             if (groundObject.GetComponent<PredictedRigidbody>() != null)
                 groundObject.GetComponent<PredictedRigidbody>().AddForceAtPosition(-segmentMaxForwardForce[segmentIndex] * moveDir, part.position);
@@ -341,7 +325,6 @@ namespace Player
             ApplyStepClimb(wormHead, wormHead.forward);
 
             Vector3 moveDir = AlignToSlope(wormHead.forward, part.GroundNormal);
-            //NetworkedPhysicsObject groundRb = part.GroundObject?.GetComponent<NetworkedPhysicsObject>();
             PredictedRigidbody groundRb = part.GroundObject?.GetComponent<PredictedRigidbody>();
 
             if (groundRb)
