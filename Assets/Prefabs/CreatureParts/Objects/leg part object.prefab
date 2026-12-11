@@ -384,7 +384,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AxisRotationHandler
   localAxis: {x: 0, y: 1, z: 0}
   rotationSpeed: 0.4
-  targetPart: {fileID: 4908805229021076103}
+  targetPart: {fileID: 7440901302574330479}
   hostPart: {fileID: 6294173655021920613}
 --- !u!1 &5975061693184901969
 GameObject:
@@ -514,7 +514,7 @@ MonoBehaviour:
   partData: {fileID: 11400000, guid: 1c7d67e755ea30b4aa8b8d5e6ea35e44, type: 2}
   targetCamera: {fileID: 0}
   creatureBuilderWindow: {fileID: 0}
-  endPoint: {fileID: 0}
+  endPoint: {fileID: 3091684890137113386}
   isClamped: 0
   dragDistance: 5
   axisVisual: {fileID: 3726162112954677860}

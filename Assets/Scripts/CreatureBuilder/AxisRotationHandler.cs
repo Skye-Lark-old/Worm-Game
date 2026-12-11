@@ -1,57 +1,59 @@
 using UnityEngine;
-using CreatureBuilder;
 
-public class AxisRotationHandler : MonoBehaviour
+namespace CreatureBuilder
 {
-    public Vector3 localAxis = Vector3.up;
-    public float rotationSpeed = 0.4f;
-    public Transform targetPart;
-    public GameObject hostPart;
-
-    private bool isDragging;
-    private Vector3 lastMousePosition;
-    private PartDragging partDragging;
-
-    void Awake()
+    public class AxisRotationHandler : MonoBehaviour
     {
-        partDragging = GetComponentInParent<PartDragging>();
-    }
+        public Vector3 localAxis = Vector3.up;
+        public float rotationSpeed = 0.4f;
+        public Transform targetPart;
+        public GameObject hostPart;
 
-    void Update()
-    {
-        if (!isDragging || partDragging == null || partDragging.targetCamera == null)
-            return;
+        private bool isDragging;
+        private Vector3 lastMousePosition;
+        private PartDragging partDragging;
 
-        Vector3 mouseDelta = Input.mousePosition - lastMousePosition;
-        lastMousePosition = Input.mousePosition;
+        void Awake()
+        {
+            partDragging = GetComponentInParent<PartDragging>();
+        }
 
-        Vector3 worldAxis = targetPart.TransformDirection(localAxis);
+        void Update()
+        {
+            if (!isDragging || partDragging == null || partDragging.targetCamera == null)
+                return;
 
-        float angle = Vector3.Dot(mouseDelta, partDragging.targetCamera.transform.right) * rotationSpeed;
+            Vector3 mouseDelta = Input.mousePosition - lastMousePosition;
+            lastMousePosition = Input.mousePosition;
 
-        targetPart.Rotate(worldAxis, angle, Space.World);
-    }
+            Vector3 worldAxis = targetPart.TransformDirection(localAxis);
+
+            float angle = Vector3.Dot(mouseDelta, partDragging.targetCamera.transform.right) * rotationSpeed;
+
+            targetPart.Rotate(worldAxis, angle, Space.World);
+        }
     
-    public void StartRotation()
-    {
-        if (partDragging == null) return;
+        public void StartRotation()
+        {
+            if (partDragging == null) return;
         
-        isDragging = true;
-        lastMousePosition = Input.mousePosition;
+            isDragging = true;
+            lastMousePosition = Input.mousePosition;
 
-        if (partDragging != null)
-            partDragging.enabled = false;
-        partDragging.isClamped = true;
-    }
+            if (partDragging != null)
+                partDragging.enabled = false;
+            partDragging.isClamped = true;
+        }
 
-    public void StopRotation()
-    {
-        if (partDragging == null) return;
-        
-        isDragging = false;
-        partDragging.isClamped = true;
+        public void StopRotation()
+        {
+            if (partDragging == null) return;
+         
+            isDragging = false;
+            partDragging.isClamped = true;
 
-        if (partDragging != null)
-            partDragging.enabled = true;
+            if (partDragging != null)
+                partDragging.enabled = true;
+        }
     }
 }
